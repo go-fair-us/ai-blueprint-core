@@ -6,7 +6,7 @@ Guidance for AI coding agents working in this repository.
 
 `ai-blueprint-core` builds AI agent tooling to help NIAID-funded data repositories implement the **NIAID Blueprint for Digital Objects** — a FAIR data initiative by NIAID/ODSET that specifies minimal metadata schemas, persistent identifiers, API standards, and citation practices.
 
-The repository is still **content-first**: primary deliverables are agent *skills*, *prompt personas*, and an *OKF knowledge bundle*. It also ships substantial Python tooling: an MCP knowledge server, extract/validate pipelines (schema.org via genMeta; CEDAR instances via `src/cedar/`), OKF parse/export/quality tools, and DSPy prompt optimizers. There is no single app entrypoint; each subsystem has its own CLI or server.
+The repository is still **content-first**: primary deliverables are agent *skills*, *prompt personas*, an *OKF knowledge bundle*, and the November 2026 webinar materials (`docs/Webinar_Nov_2026/`, `docs/checklist/`). It also ships substantial Python tooling: an MCP knowledge server, extract/validate pipelines (schema.org via genMeta; CEDAR instances via `src/cedar/`), OKF parse/export/quality tools, DSPy prompt optimizers, batch repository reviews (`workflows/`), and a bio/NIH MCP catalog (`mcp-catalog/`). There is no single app entrypoint; each subsystem has its own CLI or server.
 
 ## How the pieces fit together
 
@@ -17,11 +17,13 @@ Layers from most integrated with agent harnesses to standalone scripts:
 3. **Prompt personas** (`prompts/`) — standalone system prompts for the “flipped interaction” pattern (paste into any LLM). Model-agnostic; used outside skill loaders too.
 4. **OKF knowledge layer** (`okf/`) — Blueprint requirements as an OKF v0.2 Markdown concept bundle (atomics with source line citations) plus filled prompt examples.
 5. **Python pipelines & libraries** (`src/`, `mcp_bp/`) — genMeta extract/repair, CEDAR extract, ImmPort search helper, OKF tools, GEPA/prompt optimizers, static prompt library UI.
-6. **DSPy RLM script** (`secret/rv2.py`) — analyzes a directory of Markdown docs and writes a report. `secret/` holds source work-plan PDFs and local outputs (often gitignored material).
-7. **WebMCP test sites** — two local fixtures, not the MCP knowledge server: paraphrased handbook pages (`webmcp/`, port 8088) and an OKF bundle browser (`okf/webmcp/`, port 8089) with a tree, search chat, and Chrome `document.modelContext` tools.
-8. **Harness packaging** — `./bin/pi` loads the canonical `niaid-blueprint/skills/` bundle into [Pi](https://pi.dev). `harnesses/` holds other platform copies (currently Hermes FAIR assessor), not the core `niaid-bp-*` bundle.
+6. **DSPy RLM script** (`secret/rv2.py`) — analyzes a directory of Markdown docs and writes a report. The whole `secret/` directory is gitignored (the script, source work-plan PDFs, and local outputs). A fresh clone will not have it.
+7. **WebMCP test sites** — two local fixtures, not the MCP knowledge server: paraphrased handbook pages (`src/webmcp/`, port 8088) and an OKF bundle browser (`okf/webmcp/`, port 8089) with a tree, search chat, and Chrome `document.modelContext` tools. `src/webmcp/README.md` still shows `python webmcp/serve.py`; that path is `src/webmcp/serve.py`.
+8. **Harness packaging** — `./bin/pi` loads the canonical `niaid-blueprint/skills/` bundle into [Pi](https://pi.dev). `.pi/plugins/niaid-blueprint` is a symlink to that same bundle, not a second copy. There is no `harnesses/` tree. `niaid-blueprint/skills/README.md` and `docs/Webinar_Nov_2026/supplementalInformation/evaluationPrompts.md` still link to `harnesses/hermes/fair-assessor/`; that directory is not in the repository.
+9. **Batch workflows** (`workflows/`) — multi-repository Pi reviews and the PDFs built from those runs.
+10. **Bio/NIH MCP catalog** (`mcp-catalog/`) — curated server list. `bio-nih-mcp.yaml` lists the plugin catalog at `niaid-blueprint/catalog.yaml` as a nested entry.
 
-The same domain logic often appears in more than one layer (e.g. FAIR assessment as skill, prompt, MCP prompt, and Hermes harness copy). When changing assessment/intake behavior, check parallel copies.
+The same domain logic often appears in more than one layer (for example FAIR assessment as a skill, a prompt, and an MCP prompt). When changing assessment or intake behavior, check the parallel copies.
 
 ## Agent plugin (`niaid-blueprint/`)
 
@@ -35,7 +37,7 @@ Agent Plugins packaging for the NIAID Blueprint:
 | `catalog.yaml` | ARD v0.91 catalog source for the plugin and its 12 skills. Skill descriptions are copied verbatim from each `SKILL.md`; when frontmatter changes, update the entry here too |
 | `ard.json` | Generated from `catalog.yaml` by `../mcp-catalog/yaml2ard.py`. Do not edit by hand |
 
-`./bin/build_plugin_zip.sh [REF] [OUT]` builds the release archive (default `dist/niaid-blueprint.zip`) from the committed contents of `niaid-blueprint/`, excluding `catalog.yaml` and `ard.json`. The release steps are in `niaid-blueprint/skills/README.md` ("Catalog entry and releases").
+`./bin/build_plugin_zip.sh [REF] [OUT]` builds the release archive (default `dist/niaid-blueprint.zip`) from the committed contents of `niaid-blueprint/`, excluding `catalog.yaml` and `ard.json`. `niaid-blueprint/skills/README.md` ("Catalog entry and releases") also describes a GitHub Actions workflow at `.github/workflows/niaid-blueprint-release.yml`. That workflow is not in the repository. The local script is the build that exists.
 
 ### Skills (`niaid-blueprint/skills/`)
 
@@ -74,17 +76,15 @@ Optional [Pi](https://pi.dev) launcher. It does not copy skills and it does not 
 
 User-facing install steps (Pi, uv, model credentials, Windows notes) are in `HARNESS_QUICKSTART.md`.
 
-`extensions/prompts/` holds one Pi prompt template per file in `prompts/evals/`. The filename is the command: `./bin/pi`, then `/robots-policy https://example.org/` and an optional second argument. The procedure text stays in `prompts/evals/` and can still be pasted into another model. When an evaluation changes, update the matching template in the same change. `python extensions/eval_prompt_templates.py` checks that the two copies still match; `--write` refreshes the templates.
+`.pi/` is a separate project config. Its `mcp.json` points at the hosted ImmPort MCP server and at the local knowledge server. `./bin/pi` does not read `.pi/`: it passes `--no-skills` and loads skills through `extensions/load-skills.ts`. A plain `pi` started in this directory can pick up `.pi/` instead.
 
-## Hermes harness (`harnesses/hermes/`)
-
-Optional **Hermes Agent** packaging, separate from the `niaid-bp-*` names. `harnesses/hermes/fair-assessor/` is a crawl-style FAIR assessment skill (`SKILL.md`, Firecrawl-based page fetch) plus an ImmPort SDY2968 example report. Invoke as `/fair-assessment` in Hermes; do not treat this tree as part of the plugin skill bundle. See `harnesses/hermes/fair-assessor/README.md`.
+`extensions/prompts/` holds one Pi prompt template per file in `prompts/evals/` (23 procedures). The filename is the command: `./bin/pi`, then `/robots-policy https://example.org/` and an optional second argument. The procedure text stays in `prompts/evals/` and can still be pasted into another model. The catalog of questions is `docs/evalPrompts.md`. When an evaluation changes, update the matching template in the same change. `python extensions/eval_prompt_templates.py` checks that the two copies still match; `--write` refreshes the templates.
 
 ## MCP knowledge server (`mcp_bp/`)
 
 Read-only **Model Context Protocol** server over HTTP. Bridges files in this repo to tools an agent can call mid-conversation. It does **not** assess repositories or mint metadata by itself.
 
-**Surfaces:** resources (docs / OKF / prompts by URI), tools (list/read/search/navigate/OKF atomics; `list_prompt_files` / `read_prompt_file` for `prompts/` including `prompts/evals`; `list_skills` / `read_skill` / `read_skill_file` / `validate_dataset`; and with `TAVILY_API_KEY` `inspect_url` / `web_search`), and user-invoked prompts (FAIR interview, web assessor, crawl assessor, work-plan intake). Eval files are not registered prompts. Localhost LibreChat compose: `deployment/README-librechat.md`.
+**Surfaces:** resources (docs / OKF / prompts by URI), tools (list/read/search/navigate/OKF atomics; `list_prompt_files` / `read_prompt_file` for `prompts/` including `prompts/evals`; `list_skills` / `read_skill` / `read_skill_file` / `validate_dataset`; and with `TAVILY_API_KEY` `inspect_url` / `web_search`), and user-invoked prompts: `fair_assessment_interview`, `fair_self_assessment`, `fair_self_assessment_short`, `fair_web_assessor`, `fair_crawl_assessor`, `work_plan_interview`. Eval files are not registered prompts. Localhost LibreChat compose: `deployment/README-librechat.md`.
 
 ```bash
 uv sync --extra mcp
@@ -100,16 +100,16 @@ Two local Chrome WebMCP fixtures. Serve with the bundled `serve.py` so `Origin-A
 
 | Path | Port | What it is |
 |------|------|------------|
-| `webmcp/` | 8088 | Paraphrased Blueprint handbook pages. Not the OKF files. |
+| `src/webmcp/` | 8088 | Paraphrased Blueprint handbook pages. Not the OKF files. |
 | `okf/webmcp/` | 8089 | Tree + reader + search chat over `okf/bundles/niaid_blueprint/`. Humans and agents share the open document. |
 
 ```bash
-python webmcp/serve.py          # http://127.0.0.1:8088/
+python src/webmcp/serve.py      # http://127.0.0.1:8088/
 python okf/webmcp/serve.py      # http://127.0.0.1:8089/
 # Chrome: chrome://flags/#enable-webmcp-testing
 ```
 
-Details: `webmcp/README.md` and `okf/webmcp/README.md`.
+Details: `src/webmcp/README.md` and `okf/webmcp/README.md`.
 
 ## Prompt personas (`prompts/`)
 
@@ -120,11 +120,15 @@ Details: `webmcp/README.md` and `okf/webmcp/README.md`.
 | `contextPrompt.md` / `contextPromptShort.md` | Blueprint context primers for grounding a model |
 | `workPlanInterview.md` / `workPlanSpec.md` | Interview + spec for repository work plans |
 | `fairAssessorAgentOpenCode.md` | Pointer/config for the OpenCode agent variant |
-| `evals/` | 23 single-question website evaluation procedures (sitemap, robots policy, `llms.txt`, Dataset JSON-LD, OpenAPI discovery, …). Mirrored as Pi templates in `extensions/prompts/`; keep the two in sync |
+| `evals/` | 23 single-question website evaluation procedures (sitemap, robots policy, `llms.txt`, Dataset JSON-LD, OpenAPI discovery, and the rest listed in `docs/evalPrompts.md`). Mirrored as Pi templates in `extensions/prompts/`; keep the two in sync |
 | `api_examples/` | Worked Section 3 API compatibility report (Metabolomics Workbench REST API) |
 | `ror_experiment/` | ROR ID resolver prompt plus a sample model output |
 
 The top-level `README.md` lists these prompts for end users. Update it when you add, rename, or remove a prompt.
+
+## Competency questions (`compQuestions/`)
+
+Worked questions for public NIAID repository sites, with answer keys. This is not a skill. The procedures an agent should see are `prompts/evals/competency-questions.md` and `prompts/evals/competency-answerability.md`. Do not paste `competency_questions.md` or `answerability_runs.md` into the chat the agent sees; those files hold the answer keys. The Metabolomics Workbench batch driver is `compQuestions/metabolomics/run-metabolomics-answerability.sh`. Run output under `compQuestions/runs/` is gitignored. The herd reads `docs/NIAID_RepostoryList.csv` (the filename is spelled that way).
 
 ## OKF knowledge layer (`okf/`)
 
@@ -207,7 +211,24 @@ PYTHONPATH=src:src/okf_core/src python -m okf_quality.scripts.okf_lint \
   --bundle okf/bundles/niaid_blueprint
 ```
 
-Prebuilt RDF snapshots may live under `resources/` (`niaid_blueprint.ttl`, `niaid_with_atomics.ttl`). Oxigraph compose file: `deployment/docker-compose.oxigraph.yaml`.
+Prebuilt RDF snapshots are under `graphs/` (`niaid_blueprint.ttl`, `niaid_with_atomics.ttl`, `example.json`, `shapes/blueprint-dataset.ttl`). There is no `resources/` directory. Oxigraph compose file: `deployment/docker-compose.oxigraph.yaml`.
+
+## Batch workflows (`workflows/`)
+
+These sit outside the skill bundle. Live herd runs need Pi on `PATH`, and the facet jobs also need the MCP knowledge server. `workflows/repo_herd/runs/` is gitignored.
+
+| Path | Role |
+|------|------|
+| `workflows/repo_herd/` | One fresh Pi process per repository: the 19-check facet review (reachable, readable, callable, meaningful) and competency-answerability runs. Entry point: `workflows/repo_herd/run-repo-herd.sh`. Its README names `workflows/shell_herdr_copy/`; that directory is not in the tree. |
+| `workflows/report-template/` | YAML to a landscape PDF of an agent-access review (Jinja2, WeasyPrint, matplotlib). `python3 workflows/report-template/build.py`. |
+| `workflows/impactQuadrants/` | Places each **absent** check from a `repo_herd` run on effort and impact, then writes a PDF. `impactQuadrantsOLD/` is the earlier standalone plotter; use `impactQuadrants/`. |
+| `workflows/glossary2SKOS/` | Notes from a one-off glossary-to-SKOS experiment. The Turtle file in this repo is `workflows/glossary2SKOS/niaid-si-glossary.skos.ttl`. The README's link under `docs/Webinar_Nov_2026/assets/glossary2SKOS/` does not resolve. |
+
+## Bio/NIH MCP catalog (`mcp-catalog/`)
+
+Curated list of biomedical and NIH MCP servers, plus room for skills and plugins. `bio-nih-mcp.yaml` is the source; `yaml2ard.py` writes `ard.json` and `ard.pure.json`. Status in the README: draft, not published. The nested plugin catalog is `niaid-blueprint/catalog.yaml` (12 skills). Regenerate the plugin manifest from `niaid-blueprint/` with `python3 ../mcp-catalog/yaml2ard.py catalog.yaml`. Do not hand-edit either `ard.json`.
+
+`checks/probe.py` and `checks/probe_stdio.py` hit live servers. They are not part of the unit tests.
 
 ## Docs and reference material (`docs/`)
 
@@ -216,9 +237,15 @@ Prebuilt RDF snapshots may live under `resources/` (`niaid_blueprint.ttl`, `niai
 | `docs/BluePrint/NIAID_Blueprint_v2_26Sep2025_forExternal.md` | Authoritative Blueprint spec (from PDF) |
 | `docs/WorkPlans/` | Work Plans supplementary material |
 | `docs/metadataGeneration.md` | URL → metadata extraction story |
+| `docs/evalPrompts.md` | Catalog of the 23 `prompts/evals/` procedures, suggested order, and shared YAML verdicts |
+| `docs/Webinar_Nov_2026/` | 6 November 2026 webinar slides, glossary, bibliography, and handouts |
+| `docs/checklist/` | Action list for repository teams after that webinar. `checklist.md` is the only content authority; `build.py` renders HTML and PDF. Not a score or a certification |
+| `docs/metabolomics-workplan/` | Metabolomics Workbench work plan drafts and a Pi-vs-LibreChat assessment comparison (`repoAssessment.md`) |
 | `docs/assessments/` | Example FAIR assessment outputs |
 | `docs/sources/` | Source PDF/DOCX inputs |
-| `lesson/` | Proof-of-concept interactive lesson (static HTML) |
+| `docs/GEPA_White_Paper.md` | Notes on the GEPA optimizer work |
+| `educational/lesson/` | Proof-of-concept interactive lesson (static HTML). There is no top-level `lesson/` directory |
+| `logs/` | Saved Pi and MCP session HTML and traces. Not procedures |
 
 ## Development commands
 
@@ -242,7 +269,13 @@ uv run --no-project --with pytest --with httpx python -m pytest niaid-blueprint/
 uv run --no-project --with pytest --with httpx python -m pytest niaid-blueprint/skills/niaid-bp-robots/tests
 uv run --no-project --with pytest --with httpx python -m pytest niaid-blueprint/skills/niaid-bp-llms/tests
 uv run --with pytest pytest src/cedar/tests
+uv run --with pytest pytest src/genMeta/tests
+uv run --with pytest pytest niaid-blueprint/skills/niaid-bp-api-assess/tests
+uv run --with pytest pytest workflows/repo_herd/tests
 uv run --no-project --with pytest python -m pytest extensions/test_eval_prompts.py
+uv run --no-project --with pyyaml --with jsonschema python -m unittest discover mcp-catalog/tests
+uv run --no-project --with pytest --with markdown==3.11 --with weasyprint==70.0 \
+  python -m pytest docs/checklist/tests
 
 # Eval prompt ↔ Pi template sync
 python extensions/eval_prompt_templates.py           # check
@@ -256,10 +289,10 @@ uv run secret/rv2.py --prompt-file prompts/contextPrompt.md
 uv run secret/rv2.py --prompt-file prompt.md --backend openrouter
 
 # PoC interactive lesson
-cd lesson && python -m http.server 8000   # http://localhost:8000
+cd educational/lesson && python -m http.server 8000   # http://localhost:8000
 
 # WebMCP fixtures (Chrome document.modelContext)
-python webmcp/serve.py                    # handbook, http://127.0.0.1:8088/
+python src/webmcp/serve.py                # handbook, http://127.0.0.1:8088/
 python okf/webmcp/serve.py                # OKF browser, http://127.0.0.1:8089/
 uv run --with pytest pytest okf/webmcp/tests
 ```
@@ -274,8 +307,10 @@ Optimizer / genMeta / cedar runs typically need `NRP_API_KEY` (default), or `OPE
 |-----------------|----------|
 | **`dspy`** | RLM (`secret/rv2.py`), GEPA optimizers (`libraryOptimizer`, `promptOptimizer`), CEDAR extract (`src/cedar/`) |
 | **`docling`** / **`marker-pdf`** | PDF→Markdown for Blueprint/Work Plan docs |
-| **`pyshacl`** / **`rdflib`** | Dataset SHACL validation, OKF RDF, quality shapes |
-| **`fastmcp`**, **`rank-bm25`**, **`fastembed`** (extra `mcp`) | MCP server + hybrid search |
+| **`pyshacl`** / **`rdflib`** / **`owlrl`** | Dataset SHACL validation, OKF RDF, quality shapes. `owlrl` is the optional OWL-RL inference choice in the validation and `okf_quality` scripts |
+| **`pyyaml`** | Base dependency. Skill scripts and the catalogs read YAML with it |
+| **`weasyprint`**, **`jinja2`**, **`matplotlib`** | Checklist, agent-access, and impact-quadrant PDFs |
+| **`fastmcp`**, **`rank-bm25`**, **`fastembed`**, **`rapidfuzz`** (extra `mcp`) | MCP server + hybrid search |
 | **`herdr-python-client`** (extra `genmeta`) | Herdr transport for genMeta Pi agents |
 | **Obscura** (external binary) | Page fetch for `src/cedar/` (`OBSCURA_BIN`) |
 
