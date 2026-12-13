@@ -289,6 +289,15 @@ cannot show and to validate priorities with staff.
 
 ---
 
+## Checklist alignment reviews
+
+These follow [`docs/checklist/checklist.md`](../checklist/checklist.md) and the
+AI review companion, not the FAIR crawl score. They do not use a numeric grade.
+
+| File | Target | What it is |
+|------|--------|------------|
+| [`doos-provisium-checklist-alignment.md`](./doos-provisium-checklist-alignment.md) | https://doos.provisium.io/ | 2026-12-13 public-fetch review of VR-DOOS against the 33 checklist items |
+
 ## Adding new examples
 
 When you add a report to this directory:
