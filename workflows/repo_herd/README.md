@@ -1,8 +1,8 @@
 # Repository herd
 
-Run a facet review and the competency-answerability questions for each repository in a CSV. Each job is a fresh Pi process. Herdr holds a fixed set of panes and keeps the runs visible.
+Run a facet review and the competency-answerability questions for each repository in a CSV—or for a single public domain passed directly on the command line via `--url`. Each job is a fresh Pi process. Herdr holds a fixed set of panes and keeps the runs visible.
 
-The facet review is the November 2026 webinar pass in [`docs/metabolomics-workplan/repoAssessment.md`](../../docs/metabolomics-workplan/repoAssessment.md): Be reachable, Be readable, Be callable, and Be meaningful, nineteen checks, one Pi process per repository. The process loads each procedure from the Blueprint knowledge server before it scores that check.
+The facet review builds on the November 2026 webinar pass in [`docs/metabolomics-workplan/repoAssessment.md`](../../docs/metabolomics-workplan/repoAssessment.md): Be reachable, Be readable, Be callable, and Be meaningful, twenty-three checks (the original nineteen plus `fair-signposting`, `rights-and-license`, `citation`, and `provenance-lineage`), one Pi process per repository. The process loads each procedure from the Blueprint knowledge server before it scores that check.
 
 Competency answerability is the single-host runs in [`compQuestions/answerability_runs.md`](../../compQuestions/answerability_runs.md). One Pi process takes one run of at most three questions. The answer key stays in `key.md` for the grader.
 
@@ -29,6 +29,12 @@ From the repository root:
 
 ```bash
 workflows/repo_herd/run-repo-herd.sh --dry-run
+workflows/repo_herd/run-repo-herd.sh --url https://example.org/ --only facet
+workflows/repo_herd/run-repo-herd.sh --url https://example.org/ \
+  --name "Example Repo" \
+  --hint https://example.org/datasets/123 \
+  --hint https://example.org/api/docs \
+  --only facet
 workflows/repo_herd/run-repo-herd.sh --repos immport,iedb --concurrency 2
 workflows/repo_herd/run-repo-herd.sh --only facet
 workflows/repo_herd/run-repo-herd.sh --only answerability --no-sandbox
@@ -44,6 +50,13 @@ Every job runs `pi --provider nrp --model deepseek-v4-flash` unless flags after 
 `--dry-run` writes the stamp directory and stops before Herdr and Pi. Pi options go after `--` and override the default NRP model when they name a provider or model.
 
 The default CSV is [`docs/NIAID_RepostoryList.csv`](../../docs/NIAID_RepostoryList.csv). `--csv` selects another file with the same columns.
+
+To evaluate a single domain without writing a CSV, pass `--url <url-or-domain>` (cannot be combined with `--csv` or `--repos`). Optional companion flags:
+
+- `--name <label>` sets the display name used in the report and slug (defaults to the host name).
+- `--hint <url>` (repeatable) passes starting-point URLs—such as a sample dataset landing page or API docs page—into the facet prompt's hint list so the agent can confirm them directly instead of discovering a record from scratch. Any non-root path on `--url` itself is also added as a hint automatically.
+
+If the domain has no entry in `compQuestions/answerability_runs.md`, answerability is skipped cleanly (`skipped-answerability.md`) and only the facet job runs (or pass `--only facet` explicitly).
 
 ## What each row becomes
 

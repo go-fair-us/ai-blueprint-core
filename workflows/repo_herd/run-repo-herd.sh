@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Run a facet review and competency-answerability jobs for each repository
-# in a CSV, as fresh Pi processes in a Herdr pane pool.
+# in a CSV (or a single domain via --url), as fresh Pi processes in a Herdr pane pool.
 #
 # Usage:
 #   workflows/repo_herd/run-repo-herd.sh --dry-run
+#   workflows/repo_herd/run-repo-herd.sh --url https://example.org/ --only facet
+#   workflows/repo_herd/run-repo-herd.sh --url https://example.org/ --name "Example Repo" --hint https://example.org/datasets/123 --only facet
 #   workflows/repo_herd/run-repo-herd.sh --repos immport,iedb --concurrency 2
 #   workflows/repo_herd/run-repo-herd.sh --only facet
 #   workflows/repo_herd/run-repo-herd.sh --only answerability --no-sandbox
@@ -22,6 +24,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HERE="$ROOT/workflows/repo_herd"
 JOBS="$HERE/jobs.py"
 CSV="$ROOT/docs/NIAID_RepostoryList.csv"
+CSV_EXPLICIT=0
+TARGET_URL=""
+TARGET_NAME=""
+HINTS=()
 QUESTIONS="$ROOT/compQuestions/answerability_runs.md"
 ALIASES="$HERE/aliases.json"
 TEMPLATE="$HERE/facet-prompt.md"
@@ -40,7 +46,7 @@ CLEANUP=0
 PI_EXTRA=()
 
 usage() {
-  sed -n '2,17p' "$0"
+  sed -n '2,19p' "$0"
 }
 
 log() {
@@ -55,6 +61,19 @@ while [[ $# -gt 0 ]]; do
       ;;
     --csv)
       CSV="${2:-}"
+      CSV_EXPLICIT=1
+      shift 2
+      ;;
+    --url)
+      TARGET_URL="${2:-}"
+      shift 2
+      ;;
+    --name)
+      TARGET_NAME="${2:-}"
+      shift 2
+      ;;
+    --hint)
+      HINTS+=("${2:-}")
       shift 2
       ;;
     --repos)
@@ -110,6 +129,25 @@ if [[ "$CONCURRENCY" -lt 1 ]]; then
   echo "--concurrency must be at least 1" >&2
   exit 2
 fi
+if [[ -n "$TARGET_URL" ]]; then
+  if [[ "$CSV_EXPLICIT" -eq 1 ]]; then
+    echo "--url cannot be combined with --csv" >&2
+    exit 2
+  fi
+  if [[ -n "$REPOS" ]]; then
+    echo "--url cannot be combined with --repos" >&2
+    exit 2
+  fi
+else
+  if [[ -n "$TARGET_NAME" ]]; then
+    echo "--name requires --url" >&2
+    exit 2
+  fi
+  if [[ ${#HINTS[@]} -gt 0 ]]; then
+    echo "--hint requires --url" >&2
+    exit 2
+  fi
+fi
 
 # Default model. Flags after -- replace this pair when they name a provider or model.
 MODEL_ARGS=(--provider nrp --model deepseek-v4-flash)
@@ -137,14 +175,28 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
-uv run python "$JOBS" prepare \
-  --csv "$CSV" \
-  --questions "$QUESTIONS" \
-  --aliases "$ALIASES" \
-  --template "$TEMPLATE" \
-  --out "$OUT" \
-  --repos "$REPOS" \
+PREPARE_ARGS=(
+  --questions "$QUESTIONS"
+  --aliases "$ALIASES"
+  --template "$TEMPLATE"
+  --out "$OUT"
   --only "$ONLY"
+)
+if [[ -n "$TARGET_URL" ]]; then
+  PREPARE_ARGS+=(--url "$TARGET_URL")
+  if [[ -n "$TARGET_NAME" ]]; then
+    PREPARE_ARGS+=(--name "$TARGET_NAME")
+  fi
+  if [[ ${#HINTS[@]} -gt 0 ]]; then
+    for h in "${HINTS[@]}"; do
+      PREPARE_ARGS+=(--hint "$h")
+    done
+  fi
+else
+  PREPARE_ARGS+=(--csv "$CSV" --repos "$REPOS")
+fi
+
+uv run python "$JOBS" prepare "${PREPARE_ARGS[@]}"
 
 write_run_sh() {
   local dest="$1" kind="$2" prompt="$3" report="$4" stderr_path="$5" meta="$6" sentinel="$7" timeout="$8"

@@ -36,6 +36,13 @@ Or step by step:
     python3 impact.py review  --run $RUN                 # work/<stamp>/placements/<slug>.yaml
     python3 impact.py report  --run $RUN -o out/impact-<stamp>.pdf [--html out/x.html]
 
+    # Per-repository detailed gap report (no model needed; reads work/<stamp>/gaps/*.json)
+    python3 gap_detail.py work/<stamp>/gaps/<slug>.json
+    python3 gap_detail.py work/<stamp>/gaps/ --out-dir out/details/
+
+To include both `absent` and `partial` checks as gaps without changing the default
+`impact.yaml`, pass `--config impact-absent-partial.yaml` to `impact.py`.
+
 Intermediate files go to `--work` (default `work/<stamp>/`). Nothing in the run folder
 is changed.
 
@@ -140,13 +147,15 @@ question source probably wants its own rubric section (`--rubric`). The test
 ## Files
 
     impact.py               command line (extract | assess | review | report | all)
+    gap_detail.py           per-repository detailed gap PDF from work/<stamp>/gaps/*.json
     impact.yaml             settings: sources, gap verdicts, colours, backends, sampling
+    impact-absent-partial.yaml  override config treating both absent and partial as gaps
     rubric.md               versioned effort/impact rubric (the model sees its body)
     stub_defaults.yaml      placeholder positions for --backend stub
     quadrant_plot.py        standalone plotter, also imported as a library
     impactlib/              runfiles, gaps, extractors/, rubric, backends, assess, review,
-                            combine, report, style
-    templates/              impact.html.j2, impact.css
+                            combine, report, detail_report, style
+    templates/              impact.html.j2, impact.css, gap_detail.html.j2, gap_detail.css
     schema/                 gap-file and placement-response JSON Schemas
     tests/                  pytest (20261117 run + synthetic runs); stress.py layout check
 

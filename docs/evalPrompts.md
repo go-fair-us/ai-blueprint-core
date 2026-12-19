@@ -32,7 +32,7 @@ Fetch budget, repeated in each file: stay on the repository host and an obvious 
 
 JavaScript. These prompts do not require JavaScript. A rendered view is a second look at a URL already fetched, and only where that prompt says so. When a prompt allows a render and the client cannot render, that check is `not-observable`.
 
-The raw response is the score for `reachable-fetch.md`, `robots-policy.md`, `sitemap.md`, `metadata-api.md`, `api-http-behavior.md`, `dataset-jsonld.md`, `rights-and-license.md`, `provenance-lineage.md`, and `metadata-profile.md`. `server-rendered-content.md` also scores the initial HTML. Its rendered fetch is a comparison and does not change the verdict.
+The raw response is the score for `reachable-fetch.md`, `robots-policy.md`, `sitemap.md`, `fair-signposting.md`, `metadata-api.md`, `api-http-behavior.md`, `dataset-jsonld.md`, `rights-and-license.md`, `provenance-lineage.md`, and `metadata-profile.md`. `server-rendered-content.md` also scores the initial HTML. Its rendered fetch is a comparison and does not change the verdict.
 
 `llms-txt.md` and `markdown-negotiation.md` read a file or response headers. They have no JavaScript rule.
 
@@ -45,7 +45,7 @@ Client check, also repeated in each file: many agent fetch tools convert HTML to
 Run these by hand in this order when you want a full pass:
 
 1. `reachable-fetch.md`, `robots-policy.md`
-2. `llms-txt.md`, `sitemap.md`, `server-rendered-content.md`
+2. `llms-txt.md`, `sitemap.md`, `server-rendered-content.md`, `fair-signposting.md`
 3. `dataset-jsonld.md`, `persistent-identifiers.md`, `rights-and-license.md`, `citation.md`, `provenance-lineage.md`
 4. `openapi-discovery.md`, `metadata-api.md`, `api-http-behavior.md`, `mcp-exposure.md`
 5. `vocabulary.md`, `metadata-profile.md`, `shacl-shapes.md`, `sssom-mappings.md`, `competency-questions.md`
@@ -63,6 +63,7 @@ Run these by hand in this order when you want a full pass:
 | `sitemap.md` | Is there a sitemap or sitemap index that lists record URLs? | No |
 | `bulk-export.md` | Is a bulk download or bulk Markdown export linked from the site? | No |
 | `server-rendered-content.md` | Are title, description, identifier, and license in the initial HTML? | Yes |
+| `fair-signposting.md` | Does the record expose FAIR Signposting typed links (HTTP `Link` headers, HTML `<link>` elements, or a linkset)? | Yes |
 | `markdown-negotiation.md` | Does the record honor `Accept: text/markdown`, or advertise a Markdown alternate? | Yes |
 | `agent-documentation.md` | Are data-access or API docs linked where an agent can read them, including a `SKILL.md` when the site publishes one? | No |
 | `openapi-discovery.md` | Can you find one OpenAPI or Swagger document from the public site? | No |
@@ -83,7 +84,7 @@ Run these by hand in this order when you want a full pass:
 
 ## Deferred
 
-This pass does not score FAIR Signposting, WebMCP, generative UI, a Chrome Lighthouse agent audit, or CDN logs by user agent. Of the slides' three evaluation methods, only competency questions are covered here (`competency-answerability.md`). The slides mark signposting, WebMCP, and generative UI as later topics. Lighthouse and log breakdowns need a browser audit or operator logs.
+This pass does not score WebMCP, generative UI, a Chrome Lighthouse agent audit, or CDN logs by user agent. Of the slides' three evaluation methods, only competency questions are covered here (`competency-answerability.md`). The slides mark WebMCP and generative UI as later topics. Lighthouse and log breakdowns need a browser audit or operator logs.
 
 Blueprint text, when a prompt needs it:
 

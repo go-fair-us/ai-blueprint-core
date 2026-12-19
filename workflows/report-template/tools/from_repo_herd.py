@@ -38,12 +38,15 @@ import yaml
 CHECK_LABELS = {
     "reachable-fetch": "reachable", "robots-policy": "robots", "llms-txt": "llms.txt",
     "sitemap": "sitemap", "server-rendered-content": "server HTML",
+    "fair-signposting": "signposting",
     "markdown-negotiation": "markdown", "bulk-export": "bulk export",
     "agent-documentation": "agent docs", "openapi-discovery": "OpenAPI",
     "metadata-api": "metadata API", "api-http-behavior": "HTTP API", "mcp-exposure": "MCP",
     "dataset-jsonld": "JSON-LD", "persistent-identifiers": "identifiers",
-    "vocabulary": "vocabulary", "metadata-profile": "profile", "shacl-shapes": "SHACL",
-    "sssom-mappings": "SSSOM", "competency-questions": "questions",
+    "vocabulary": "vocabulary", "metadata-profile": "profile",
+    "rights-and-license": "rights/license", "citation": "citation",
+    "provenance-lineage": "provenance",
+    "shacl-shapes": "SHACL", "sssom-mappings": "SSSOM", "competency-questions": "questions",
 }
 VERDICTS = [  # jobs.py VERDICTS plus "unparsed" for checks the facet report did not include
     {"id": "present", "symbol": "P", "label": "present", "color": "#217A4A", "text": "#FFFFFF"},

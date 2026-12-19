@@ -23,12 +23,16 @@ CHECK_LABELS = {
     "reachable-fetch": "Reachable fetch", "robots-policy": "Robots policy",
     "llms-txt": "llms.txt", "sitemap": "Sitemap",
     "server-rendered-content": "Server-rendered HTML",
+    "fair-signposting": "FAIR Signposting",
     "markdown-negotiation": "Markdown negotiation", "bulk-export": "Bulk export",
     "agent-documentation": "Agent documentation", "openapi-discovery": "OpenAPI discovery",
     "metadata-api": "Metadata API", "api-http-behavior": "API HTTP behaviour",
     "mcp-exposure": "MCP exposure", "dataset-jsonld": "Dataset JSON-LD",
     "persistent-identifiers": "Persistent identifiers", "vocabulary": "Vocabulary",
-    "metadata-profile": "Metadata profile", "shacl-shapes": "SHACL shapes",
+    "metadata-profile": "Metadata profile",
+    "rights-and-license": "Rights and license", "citation": "Citation",
+    "provenance-lineage": "Provenance and lineage",
+    "shacl-shapes": "SHACL shapes",
     "sssom-mappings": "SSSOM mappings", "competency-questions": "Competency questions page",
 }
 

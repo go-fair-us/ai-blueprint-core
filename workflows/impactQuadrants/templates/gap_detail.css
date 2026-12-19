@@ -1,0 +1,470 @@
+@page {
+  size: letter portrait;
+  margin: 0.6in 0.6in 0.65in 0.6in;
+  @top-left {
+    content: string(doc-header);
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #64748b;
+  }
+  @top-right {
+    content: string(doc-run);
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #64748b;
+  }
+  @bottom-left {
+    content: string(doc-source);
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 7pt;
+    color: #64748b;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #64748b;
+  }
+}
+
+@page :first {
+  @top-left { content: none; }
+  @top-right { content: none; }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #1c2430;
+  background: #ffffff;
+  font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+  font-size: 9pt;
+  line-height: 1.42;
+}
+
+.hero {
+  background: #0f2942;
+  color: #ffffff;
+  padding: 16pt 18pt 14pt;
+  border-radius: 6pt;
+  margin-bottom: 12pt;
+}
+
+.hero .kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-size: 7.2pt;
+  color: #93c5fd;
+  font-weight: 700;
+  margin: 0 0 4pt;
+}
+
+.hero h1 {
+  font-size: 17pt;
+  margin: 0 0 4pt;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.hero .meta-line {
+  font-size: 8.5pt;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.hero a {
+  color: #e0f2fe;
+  text-decoration: none;
+}
+
+.kpi-row {
+  display: flex;
+  gap: 8pt;
+  margin-bottom: 8pt;
+}
+
+.kpi {
+  flex: 1;
+  border: 1px solid #e2e8f0;
+  border-radius: 5pt;
+  padding: 8pt 10pt;
+  background: #f8fafc;
+}
+
+.kpi .num {
+  font-size: 16pt;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #0f172a;
+}
+
+.kpi .lbl {
+  font-size: 7.4pt;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 2pt;
+}
+
+.kpi.k-present .num        { color: #1d6f42; }
+.kpi.k-partial .num        { color: #b45309; }
+.kpi.k-absent .num         { color: #b42318; }
+.kpi.k-blocked .num        { color: #6b4c99; }
+.kpi.k-other .num          { color: #475569; }
+
+.bar-wrap {
+  margin-bottom: 14pt;
+}
+
+.bar {
+  display: flex;
+  height: 10pt;
+  border-radius: 5pt;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.bar-seg-present        { background: #217A4A; }
+.bar-seg-partial        { background: #E3A108; }
+.bar-seg-absent         { background: #C44545; }
+.bar-seg-blocked        { background: #6B4C99; }
+.bar-seg-not-observable { background: #CBD5E1; }
+.bar-seg-unparsed       { background: #D9C89E; }
+
+.bar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10pt;
+  font-size: 7.5pt;
+  color: #475569;
+  margin-top: 3.5pt;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 6.5pt;
+  height: 6.5pt;
+  border-radius: 50%;
+  margin-right: 3pt;
+  vertical-align: middle;
+}
+
+.section-kicker {
+  font-size: 8pt;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #475569;
+  font-weight: 700;
+  margin: 0 0 6pt;
+}
+
+.ov-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8pt;
+  margin-bottom: 12pt;
+}
+
+.ov-card {
+  width: 48.8%;
+  border: 1px solid #e2e8f0;
+  border-radius: 5pt;
+  padding: 7pt 9pt;
+  background: #ffffff;
+  break-inside: avoid;
+}
+
+.ov-head {
+  font-size: 8.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 5pt;
+}
+
+.ov-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2pt 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 8pt;
+}
+
+.ov-row:last-child {
+  border-bottom: none;
+}
+
+.ov-num {
+  color: #94a3b8;
+  font-size: 7.2pt;
+  width: 16pt;
+  flex: 0 0 16pt;
+}
+
+.ov-label {
+  flex: 1;
+  color: #1e293b;
+  padding-right: 4pt;
+}
+
+.pill {
+  display: inline-block;
+  padding: 1.5pt 6pt;
+  border-radius: 999px;
+  font-size: 6.8pt;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pill-present        { background: #dcfce7; color: #166534; }
+.pill-partial        { background: #fef3c7; color: #92400e; }
+.pill-absent         { background: #fee2e2; color: #991b1b; }
+.pill-blocked        { background: #ede9fe; color: #5b21b6; }
+.pill-not-observable { background: #e2e8f0; color: #475569; }
+.pill-unparsed       { background: #f5edd6; color: #59471f; }
+
+.pillar-section {
+  margin-top: 16pt;
+}
+
+.pillar-section.first-pillar {
+  page-break-before: always;
+  margin-top: 0;
+}
+
+.pillar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid #334155;
+  padding-bottom: 4pt;
+  margin-bottom: 8pt;
+  break-after: avoid;
+}
+
+.pillar-head h2 {
+  margin: 0;
+  font-size: 13.5pt;
+  line-height: 1.2;
+}
+
+.pillar-counts {
+  display: flex;
+  gap: 4pt;
+}
+
+.op-fix {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #334155;
+  border-radius: 4pt;
+  padding: 8pt 10pt;
+  margin-bottom: 10pt;
+  break-inside: avoid;
+}
+
+.op-title {
+  font-size: 7.6pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 3pt;
+}
+
+.op-fix p {
+  margin: 0;
+  font-size: 8.4pt;
+  color: #334155;
+}
+
+.op-fix p + p {
+  margin-top: 4pt;
+}
+
+.gap-card {
+  border: 1px solid #dbe3ec;
+  border-left: 4px solid #64748b;
+  border-radius: 5pt;
+  padding: 8pt 10pt 9pt;
+  margin-bottom: 9pt;
+  background: #ffffff;
+  break-inside: avoid;
+}
+
+.gap-card.verdict-absent {
+  background: #fffdfd;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8pt;
+  margin-bottom: 3pt;
+  break-after: avoid;
+}
+
+.card-title-wrap {
+  flex: 1;
+  line-height: 1.3;
+}
+
+.pos {
+  display: inline;
+  font-size: 8pt;
+  font-weight: 700;
+  color: #64748b;
+  margin-right: 4pt;
+}
+
+.gap-card h3 {
+  display: inline;
+  margin: 0 5pt 0 0;
+  font-size: 10.2pt;
+  color: #0f172a;
+}
+
+.key-tag {
+  display: inline-block;
+  font-family: "Liberation Mono", "DejaVu Sans Mono", monospace;
+  font-size: 7.2pt;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 0.5pt 4pt;
+  border-radius: 3pt;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.card-meta {
+  font-size: 7.5pt;
+  color: #64748b;
+  margin-bottom: 5pt;
+  overflow-wrap: anywhere;
+}
+
+.ev-url {
+  color: #1d4ed8;
+  text-decoration: none;
+  font-family: "Liberation Mono", "DejaVu Sans Mono", monospace;
+  font-size: 7.2pt;
+}
+
+.card-summary {
+  margin: 0 0 6pt;
+  font-size: 8.6pt;
+  color: #1e293b;
+}
+
+.subhead {
+  font-size: 7.2pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  margin: 5pt 0 3pt;
+}
+
+.gap-list {
+  margin: 0 0 5pt;
+  padding-left: 14pt;
+  font-size: 8.2pt;
+  color: #334155;
+}
+
+.gap-list li {
+  margin: 1.5pt 0;
+}
+
+.ev-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 7.8pt;
+  margin-top: 2pt;
+}
+
+.ev-table td {
+  border-top: 1px solid #edf2f7;
+  padding: 3.5pt 4pt;
+  vertical-align: top;
+}
+
+.ev-id {
+  width: 24%;
+  white-space: nowrap;
+}
+
+.ev-st {
+  width: 15%;
+  white-space: nowrap;
+}
+
+.ev-txt {
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+
+.st {
+  display: inline-block;
+  padding: 0.5pt 4.5pt;
+  border-radius: 3pt;
+  font-size: 6.7pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.st-fail           { background: #fee2e2; color: #991b1b; }
+.st-not-observable { background: #f1f5f9; color: #475569; }
+.st-pass           { background: #dcfce7; color: #166534; }
+.st-blocked        { background: #ede9fe; color: #5b21b6; }
+
+code {
+  font-family: "Liberation Mono", "DejaVu Sans Mono", monospace;
+  font-size: 0.88em;
+  background: #f1f5f9;
+  padding: 0.5pt 2.5pt;
+  border-radius: 2pt;
+  overflow-wrap: anywhere;
+}
+
+.ev-id code {
+  background: transparent;
+  padding: 0;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.note-footer {
+  margin-top: 10pt;
+  padding: 7pt 9pt;
+  border-radius: 4pt;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 7.6pt;
+  color: #475569;
+}
+
+.empty-state {
+  margin-top: 14pt;
+  padding: 12pt 14pt;
+  border-radius: 5pt;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 8.8pt;
+}
+
+@media screen {
+  body {
+    max-width: 54rem;
+    margin: 1.5rem auto 3rem;
+    padding: 0 1.25rem;
+  }
+}

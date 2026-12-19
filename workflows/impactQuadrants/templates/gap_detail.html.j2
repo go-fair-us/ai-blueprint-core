@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ report_title }} — {{ repo.display }}</title>
+<style>{{ css | safe }}</style>
+<style>
+  @page {
+    @top-left { content: {{ (report_title ~ ' · ' ~ repo.display) | css_string }}; }
+    @top-right { content: {{ ('Run ' ~ run_id) | css_string }}; }
+    @bottom-left { content: {{ ('Source: ' ~ source_label) | css_string }}; }
+  }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <p class="kicker">{{ org }} · Detailed Gap Findings</p>
+    <h1>{{ repo.display }}</h1>
+    <p class="meta-line">
+      {% if repo.url %}Origin: <a href="{{ repo.url }}">{{ repo.url }}</a> &nbsp;·&nbsp; {% endif %}Run stamp: {{ run_id }}
+      &nbsp;·&nbsp; Scope: {{ total_checks }} checks evaluated ({{ gap_count }} gap{{ 's' if gap_count != 1 else '' }} detailed below)
+    </p>
+  </header>
+
+  <div class="kpi-row">
+    {% for card in kpi_cards %}
+    <div class="kpi {{ card.cls }}">
+      <div class="num">{{ card.value }}</div>
+      <div class="lbl">{{ card.label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if bar_segments %}
+  <div class="bar-wrap">
+    <div class="bar">
+      {% for seg in bar_segments %}
+      <div class="bar-seg-{{ seg.verdict }}" style="width:{{ seg.pct }}%;"></div>
+      {% endfor %}
+    </div>
+    <div class="bar-legend">
+      {% for seg in bar_segments %}
+      <span><span class="legend-dot bar-seg-{{ seg.verdict }}"></span>{{ seg.label }}: {{ seg.count }} of {{ total_checks }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if overview_pillars %}
+  <div class="section-kicker">All {{ total_checks }} Checks at a Glance</div>
+  <div class="ov-grid">
+    {% for pillar in overview_pillars %}
+    <div class="ov-card" style="border-top: 3px solid {{ pillar.color }};">
+      <div class="ov-head" style="color: {{ pillar.color }};">{{ pillar.name }}</div>
+      {% for item in pillar.checks %}
+      <div class="ov-row">
+        <span class="ov-num">{{ "%02d"|format(item.num) }}</span>
+        <span class="ov-label">{{ item.label }}</span>
+        <span class="pill pill-{{ item.verdict }}">{{ item.verdict }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="note-footer">
+    <strong>Reading this report:</strong>
+    {% if non_gap_summary %}Checks outside the gap filter ({{ non_gap_summary }}) are summarized above. {% endif %}
+    {% if gap_count > 0 %}
+    The following sections detail all <strong>{{ gap_count }} extracted gap{{ 's' if gap_count != 1 else '' }}</strong>{% if gap_verdict_summary %} ({{ gap_verdict_summary }}){% endif %}, grouped by category, including category-level operator next steps, specific gaps, and sub-check evidence captured from live responses.
+    {% else %}
+    No gaps were extracted for this repository under the configured verdict filter.
+    {% endif %}
+    Not a certification, compliance score, or legal opinion.
+  </div>
+
+  {% if not pillar_sections %}
+  <div class="empty-state">
+    <strong>No gaps to detail.</strong> Every evaluated check fell outside the configured gap verdicts.
+  </div>
+  {% endif %}
+
+  {% for section in pillar_sections %}
+  <section class="pillar-section{% if loop.first %} first-pillar{% endif %}">
+    <div class="pillar-head" style="border-bottom-color: {{ section.color }};">
+      <h2 style="color: {{ section.color }};">{{ section.heading }}</h2>
+      <div class="pillar-counts">
+        {% for badge in section.badges %}
+        <span class="pill pill-{{ badge.verdict }}">{{ badge.count }} {{ badge.verdict }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if section.operator_fixes %}
+    <div class="op-fix" style="border-left-color: {{ section.color }};">
+      <div class="op-title" style="color: {{ section.color }};">Pillar Assessment &amp; Recommended Next Steps</div>
+      {% for fix in section.operator_fixes %}
+      <p>{{ fix | inline_code }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for gap in section.gaps %}
+    <article class="gap-card verdict-{{ gap.verdict }}" style="border-left-color: {{ section.color }};">
+      <div class="card-head">
+        <div class="card-title-wrap">
+          {% if gap.position %}<span class="pos">#{{ gap.position }}</span>{% endif %}
+          <h3>{{ gap.label }}</h3>
+          <span class="key-tag">{{ gap.key }}</span>
+        </div>
+        <span class="pill pill-{{ gap.verdict }}">{{ gap.verdict }}</span>
+      </div>
+
+      {% if gap.evidence_url %}
+      <div class="card-meta">Primary evidence URL: <a class="ev-url" href="{{ gap.evidence_url }}">{{ gap.evidence_url }}</a></div>
+      {% endif %}
+
+      {% if gap.summary %}
+      <p class="card-summary">{{ gap.summary | inline_code }}</p>
+      {% endif %}
+
+      {% if gap.report_gaps %}
+      <div class="subhead">Key Gaps</div>
+      <ul class="gap-list">
+        {% for item in gap.report_gaps %}
+        <li>{{ item | inline_code }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if gap.evidence_rows %}
+      <div class="subhead">Sub-Check Evidence</div>
+      <table class="ev-table">
+        <tbody>
+          {% for row in gap.evidence_rows %}
+          <tr>
+            {% if row.id %}
+            <td class="ev-id"><code>{{ row.id }}</code></td>
+            <td class="ev-st"><span class="st st-{{ row.status }}">{{ row.status }}</span></td>
+            <td class="ev-txt">{{ row.detail | inline_code }}</td>
+            {% else %}
+            <td colspan="3" class="ev-txt">{{ row.detail | inline_code }}</td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</body>
+</html>

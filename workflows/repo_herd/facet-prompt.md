@@ -27,16 +27,16 @@ Leave the registered prompts fair_crawl_assessor, fair_web_assessor, fair_assess
 
 Checks, in order
 Be reachable: evals/reachable-fetch.md, evals/robots-policy.md
-Be readable: evals/llms-txt.md, evals/sitemap.md, evals/server-rendered-content.md, evals/markdown-negotiation.md, evals/bulk-export.md, evals/agent-documentation.md
+Be readable: evals/llms-txt.md, evals/sitemap.md, evals/server-rendered-content.md, evals/fair-signposting.md, evals/markdown-negotiation.md, evals/bulk-export.md, evals/agent-documentation.md
 Be callable: evals/openapi-discovery.md, then evals/metadata-api.md, then evals/api-http-behavior.md on the same GET, then evals/mcp-exposure.md
-Be meaningful: evals/dataset-jsonld.md, evals/persistent-identifiers.md, evals/vocabulary.md, evals/metadata-profile.md, evals/shacl-shapes.md, evals/sssom-mappings.md, evals/competency-questions.md
+Be meaningful: evals/dataset-jsonld.md, evals/persistent-identifiers.md, evals/vocabulary.md, evals/metadata-profile.md, evals/rights-and-license.md, evals/citation.md, evals/provenance-lineage.md, evals/shacl-shapes.md, evals/sssom-mappings.md, evals/competency-questions.md
 
 For Be callable, openapi-discovery only locates a spec. If you find an OpenAPI or Swagger document, score it with the api-assess checklist. If the page has no spec, say so, set confidence to low, and keep undeclared facts as not stated. A remote MCP server on this host is optional. Missing one is a finding. Do not call any MCP tool on {{HOST}}. The Blueprint server you already used is not that advertisement.
 
 HTTP rules
 Name your client before the first fetch. Say whether it returns the status code, the response headers, and the unmodified body. A tool that summarizes HTML or returns extracted text cannot support script, meta, link, or header checks. Mark those checks not-observable and write "client cannot see ..." in evidence. inspect_url on the Blueprint server is an extract. It is not a raw HTTP client. Prefer a client that can send curl -i style requests. Send Accept: text/markdown only for the markdown-negotiation check.
 
-Fetch each URL once and reuse that body across checks. Stay on {{HOST}} and an obvious API or docs host the site itself uses. Send no credentials and no cookies. Do not load-test. On HTTP 429, copy Retry-After into the evidence and stop. Combined cap: homepage, robots.txt, one llms.txt, at most 3 sitemap files and 50 URLs scanned, one record page, one metadata GET, one API docs or OpenAPI document, and one Markdown probe of the record. One render of a URL is allowed only when the eval file you just read allows it. Count it in fetches.
+Fetch each URL once and reuse that body across checks. Stay on {{HOST}} and an obvious API or docs host the site itself uses. Send no credentials and no cookies. Do not load-test. On HTTP 429, copy Retry-After into the evidence and stop. Combined cap: homepage, robots.txt, one llms.txt, at most 3 sitemap files and 50 URLs scanned, one record page, one metadata GET, one API docs or OpenAPI document, one Markdown probe of the record, and—when linked—one citation page plus the first 64 KB of one Signposting linkset or Croissant/RO-Crate metadata file. One render of a URL is allowed only when the eval file you just read allows it. Count it in fetches.
 
 Report
 Return one Markdown report. Do not collapse the checks into a single score. For each of the four properties, give one short paragraph of what a repository operator should do next, then the YAML from each eval you ran. Each YAML keeps evaluation, target, verdict, evaluated_at, client, checks, and fetches. verdict is one of present, partial, absent, blocked, or not-observable, as that file defines it. Quote the URL, status, header, or a short passage for every evidence line. End with a table: property, evaluation name, verdict, one evidence URL. List the Blueprint MCP tools you called.

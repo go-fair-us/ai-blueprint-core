@@ -1,0 +1,42 @@
+# impactQuadrants override config: treat both absent and partial verdicts as gaps.
+# Keeps impact.yaml's default [absent] intact for regression tests and historical runs.
+
+sources: [facet-check]
+gap_verdicts:
+  facet-check: [absent, partial]
+
+categories:
+  Reachable: "#3E6FA8"
+  Readable: "#2E8A78"
+  Callable: "#D9822B"
+  Meaningful: "#8A5FB0"
+
+quadrants:
+  top_left: Quick wins
+  top_right: Big bets
+  bottom_left: Easy follow-ons
+  bottom_right: Plan for later
+
+backend: pi
+pi:
+  bin: pi
+  provider: nrp
+  model: deepseek-v4-flash
+  args: [--print, --no-session, --no-approve, --no-context-files, --no-mcp]
+  timeout: 900
+openai:
+  base_url_env: IMPACT_OPENAI_BASE_URL
+  api_key_env: IMPACT_OPENAI_API_KEY
+  model_env: IMPACT_MODEL
+  temperature: 0.2
+  timeout: 300
+
+assess:
+  samples: 1
+  max_attempts: 3
+  variance_threshold: 0.35
+
+report:
+  title: "Where to start: agent-access gaps (absent & partial)"
+  org: "NIAID Blueprint repository herd"
+  rename: {VeuPathDB: VEuPathDB}

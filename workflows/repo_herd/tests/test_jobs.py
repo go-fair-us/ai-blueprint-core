@@ -119,6 +119,10 @@ def test_tb_portals_hints_and_single_run(tmp_path: Path) -> None:
     prompt = (tmp_path / "stamp" / repo["slug"] / "facet" / "prompt.txt").read_text(encoding="utf-8")
     assert "token based" not in prompt
     assert "evals/reachable-fetch.md" in prompt
+    assert "evals/fair-signposting.md" in prompt
+    assert "evals/rights-and-license.md" in prompt
+    assert "evals/citation.md" in prompt
+    assert "evals/provenance-lineage.md" in prompt
     assert "evals/competency-questions.md" in prompt
 
 
@@ -220,6 +224,11 @@ checks:
     assert "| 1 | Be reachable | reachable-fetch | present | https://www.immport.org/ |" in summary
     assert "report did not include this evaluation" in summary
     assert "llms-txt" in summary
+    assert "fair-signposting" in summary
+    assert "rights-and-license" in summary
+    assert "citation" in summary
+    assert "provenance-lineage" in summary
+    assert len(jobs.FACETS) == 23
 
     score = (tmp_path / "stamp" / slug / "answerability" / "score.md").read_text(encoding="utf-8")
     assert "| IMMPORT-1 | stable | ungraded |" in score
@@ -228,3 +237,98 @@ checks:
     run_b = tmp_path / "stamp" / slug / "answerability" / "run-b"
     assert "no-report" in (tmp_path / "stamp" / slug / "answerability" / "score.md").read_text(encoding="utf-8")
     assert (run_b / "key.md").is_file()
+
+
+def test_single_url_mode_with_name_and_hints(tmp_path: Path) -> None:
+    manifest = jobs.prepare(
+        url="example.org/datasets/42",
+        name="Example Data Repo",
+        hints=[
+            "https://example.org/api/docs",
+            "https://example.org/datasets/42",  # duplicate of --url path
+            "example.org/about/cite",
+        ],
+        questions_path=QUESTIONS,
+        aliases_path=HERE / "aliases.json",
+        template_path=HERE / "facet-prompt.md",
+        out=tmp_path / "single",
+        only="facet",
+    )
+    assert manifest["csv"] is None
+    assert manifest["url"] == "https://example.org/datasets/42"
+    assert manifest["warnings"] == []
+    assert len(manifest["repos"]) == 1
+    repo = manifest["repos"][0]
+    assert repo["name"] == "Example Data Repo"
+    assert repo["slug"] == "example-data-repo"
+    assert repo["origin"] == "https://example.org/"
+    assert repo["host"] == "example.org"
+    assert repo["hints"] == [
+        "https://example.org/datasets/42",
+        "https://example.org/api/docs",
+        "https://example.org/about/cite",
+    ]
+    assert len(manifest["jobs"]) == 1
+    assert manifest["jobs"][0]["kind"] == "facet"
+    prompt = (tmp_path / "single" / repo["slug"] / "facet" / "prompt.txt").read_text(encoding="utf-8")
+    assert "Repository name: Example Data Repo" in prompt
+    assert "Repository origin: https://example.org/" in prompt
+    assert "https://example.org/datasets/42" in prompt
+    assert "https://example.org/api/docs" in prompt
+    assert "https://example.org/about/cite" in prompt
+    assert (tmp_path / "single" / repo["slug"] / "skipped-answerability.md").is_file()
+
+
+def test_single_url_defaults_name_to_host_and_validates_conflicts(tmp_path: Path) -> None:
+    import pytest
+
+    manifest = jobs.prepare(
+        url="https://data.example.edu/",
+        questions_path=QUESTIONS,
+        aliases_path=HERE / "aliases.json",
+        template_path=HERE / "facet-prompt.md",
+        out=tmp_path / "bare",
+        only="facet",
+    )
+    repo = manifest["repos"][0]
+    assert repo["name"] == "data.example.edu"
+    assert repo["hints"] == []
+    prompt = (tmp_path / "bare" / repo["slug"] / "facet" / "prompt.txt").read_text(encoding="utf-8")
+    assert "- Hint pages: none." in prompt
+
+    with pytest.raises(SystemExit, match="cannot be combined with --csv"):
+        jobs.prepare(
+            csv_path=CSV,
+            url="https://data.example.edu/",
+            questions_path=QUESTIONS,
+            aliases_path=HERE / "aliases.json",
+            template_path=HERE / "facet-prompt.md",
+            out=tmp_path / "bad1",
+        )
+    with pytest.raises(SystemExit, match="cannot be combined with --repos"):
+        jobs.prepare(
+            url="https://data.example.edu/",
+            repos_filter="immport",
+            questions_path=QUESTIONS,
+            aliases_path=HERE / "aliases.json",
+            template_path=HERE / "facet-prompt.md",
+            out=tmp_path / "bad2",
+        )
+    with pytest.raises(SystemExit, match="--name requires --url"):
+        jobs.prepare(
+            csv_path=CSV,
+            name="Only Name",
+            questions_path=QUESTIONS,
+            aliases_path=HERE / "aliases.json",
+            template_path=HERE / "facet-prompt.md",
+            out=tmp_path / "bad3",
+        )
+    with pytest.raises(SystemExit, match="--hint requires --url"):
+        jobs.prepare(
+            csv_path=CSV,
+            hints=["https://example.org/api"],
+            questions_path=QUESTIONS,
+            aliases_path=HERE / "aliases.json",
+            template_path=HERE / "facet-prompt.md",
+            out=tmp_path / "bad4",
+        )

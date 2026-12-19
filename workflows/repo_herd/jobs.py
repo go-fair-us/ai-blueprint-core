@@ -30,6 +30,7 @@ FACETS: tuple[tuple[str, str], ...] = (
     ("Be readable", "llms-txt"),
     ("Be readable", "sitemap"),
     ("Be readable", "server-rendered-content"),
+    ("Be readable", "fair-signposting"),
     ("Be readable", "markdown-negotiation"),
     ("Be readable", "bulk-export"),
     ("Be readable", "agent-documentation"),
@@ -41,6 +42,9 @@ FACETS: tuple[tuple[str, str], ...] = (
     ("Be meaningful", "persistent-identifiers"),
     ("Be meaningful", "vocabulary"),
     ("Be meaningful", "metadata-profile"),
+    ("Be meaningful", "rights-and-license"),
+    ("Be meaningful", "citation"),
+    ("Be meaningful", "provenance-lineage"),
     ("Be meaningful", "shacl-shapes"),
     ("Be meaningful", "sssom-mappings"),
     ("Be meaningful", "competency-questions"),
@@ -103,13 +107,22 @@ class QuestionRun:
     question_ids: list[str] = field(default_factory=list)
 
 
+def normalize_url(url: str) -> str:
+    raw = url.strip()
+    if not raw:
+        raise ValueError("URL cannot be empty")
+    if "://" not in raw:
+        raw = f"https://{raw}"
+    return raw
+
+
 def host_of(url: str) -> str:
-    parsed = urlparse(url.strip())
+    parsed = urlparse(normalize_url(url))
     return (parsed.hostname or "").lower().rstrip(".")
 
 
 def origin_of(url: str) -> str:
-    parsed = urlparse(url.strip())
+    parsed = urlparse(normalize_url(url))
     scheme = parsed.scheme or "https"
     host = (parsed.hostname or "").lower().rstrip(".")
     if not host:
@@ -124,15 +137,56 @@ def slugify(name: str) -> str:
 
 def hint_urls(url: str, additional: str) -> list[str]:
     """Pages other than the bare origin. A path on the CSV URL is a hint."""
+    normalized = normalize_url(url)
     hints: list[str] = []
-    parsed = urlparse(url.strip())
+    parsed = urlparse(normalized)
     path = parsed.path or ""
     if path not in ("", "/"):
-        hints.append(url.strip())
+        hints.append(normalized)
     for token in (additional or "").split():
         if "://" in token and token not in hints:
             hints.append(token)
     return hints
+
+
+def repo_from_url(
+    url: str,
+    *,
+    name: str = "",
+    extra_hints: list[str] | None = None,
+    aliases: dict[str, dict[str, str]] | None = None,
+) -> Repo:
+    """Build a single ad-hoc Repo target from a CLI --url."""
+    normalized = normalize_url(url)
+    origin = origin_of(normalized)
+    host = host_of(origin)
+    hints = hint_urls(normalized, "")
+    for raw_hint in extra_hints or []:
+        if not raw_hint or not raw_hint.strip():
+            continue
+        hint = normalize_url(raw_hint)
+        if hint not in hints:
+            hints.append(hint)
+    alias = (aliases or {}).get(host, {})
+    question_origin = (alias.get("question_origin") or origin).strip()
+    display_name = name.strip() or host
+    return Repo(
+        community="",
+        name=display_name,
+        url=normalized,
+        origin=origin,
+        host=host,
+        hints=hints,
+        style="",
+        open_web_search="",
+        nde="",
+        gds="",
+        notes="",
+        slug=slugify(display_name),
+        question_origin=origin_of(question_origin),
+        question_host=host_of(question_origin),
+        alias_note=(alias.get("note") or "").strip(),
+    )
 
 
 def load_aliases(path: Path) -> dict[str, dict[str, str]]:
@@ -430,7 +484,10 @@ def _repo_record(repo: Repo) -> dict[str, object]:
 
 def prepare(
     *,
-    csv_path: Path,
+    csv_path: Path | None = None,
+    url: str = "",
+    name: str = "",
+    hints: list[str] | None = None,
     questions_path: Path,
     aliases_path: Path,
     template_path: Path,
@@ -441,8 +498,24 @@ def prepare(
     if only not in {"all", "facet", "answerability"}:
         raise SystemExit("--only must be all, facet, or answerability")
     tokens = [part.strip() for part in repos_filter.split(",") if part.strip()]
+    if url:
+        if csv_path is not None:
+            raise SystemExit("--url cannot be combined with --csv")
+        if tokens:
+            raise SystemExit("--url cannot be combined with --repos")
+    else:
+        if name.strip():
+            raise SystemExit("--name requires --url")
+        if hints:
+            raise SystemExit("--hint requires --url")
+        if csv_path is None:
+            raise SystemExit("Pass either --csv or --url")
     aliases = load_aliases(aliases_path)
-    repos = load_repos(csv_path, aliases, tokens)
+    if url:
+        repos = [repo_from_url(url, name=name, extra_hints=hints, aliases=aliases)]
+    else:
+        assert csv_path is not None
+        repos = load_repos(csv_path, aliases, tokens)
     question_runs = load_question_runs(questions_path)
     template = template_path.read_text(encoding="utf-8")
     by_host: dict[str, list[QuestionRun]] = {}
@@ -461,7 +534,7 @@ def prepare(
     out.mkdir(parents=True, exist_ok=True)
     jobs: list[dict[str, object]] = []
     warnings: list[str] = []
-    if not tokens:
+    if not tokens and not url:
         selected_hosts = {repo.question_host for repo in repos}
         for host, runs in by_host.items():
             if host not in selected_hosts:
@@ -532,7 +605,8 @@ def prepare(
 
     manifest = {
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "csv": str(csv_path),
+        "csv": str(csv_path) if csv_path is not None else None,
+        "url": normalize_url(url) if url else None,
         "questions": str(questions_path),
         "only": only,
         "repos_filter": tokens,
@@ -876,7 +950,10 @@ def finish(out: Path) -> str:
 
 def _cmd_prepare(args: argparse.Namespace) -> int:
     manifest = prepare(
-        csv_path=Path(args.csv),
+        csv_path=Path(args.csv) if args.csv else None,
+        url=args.url or "",
+        name=args.name or "",
+        hints=list(args.hint or []),
         questions_path=Path(args.questions),
         aliases_path=Path(args.aliases),
         template_path=Path(args.template),
@@ -909,7 +986,10 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     prepare_parser = sub.add_parser("prepare", help="Write prompts and the job manifest.")
-    prepare_parser.add_argument("--csv", required=True)
+    prepare_parser.add_argument("--csv", default="")
+    prepare_parser.add_argument("--url", default="", help="Single public repository URL or domain (alternative to --csv).")
+    prepare_parser.add_argument("--name", default="", help="Optional display name when using --url (defaults to host).")
+    prepare_parser.add_argument("--hint", action="append", default=[], help="Optional hint page URL for --url (repeatable).")
     prepare_parser.add_argument("--questions", required=True)
     prepare_parser.add_argument("--aliases", required=True)
     prepare_parser.add_argument("--template", required=True)
