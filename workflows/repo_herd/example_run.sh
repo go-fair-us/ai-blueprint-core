@@ -2,13 +2,13 @@
 # End-to-end example: evaluate one public repository domain with repo_herd
 # and generate all JSON, YAML, Markdown, and PDF products.
 #
-# Prerequisites (running in separate terminals):
-#   1. ./bin/run_mcp.sh    (Blueprint MCP knowledge server on 127.0.0.1:8000)
-#   2. herdr               (Herdr daemon)
+# No background daemons (no MCP server and no Herdr) are required—just Pi
+# with valid model credentials and the repo's Python environment.
 #
-# Usage:
-#   workflows/repo_herd/example_run.sh [DOMAIN] [NAME]
-#   workflows/repo_herd/example_run.sh https://doos.provisium.io/ "VR-DOOS"
+# Usage (from repo root or from inside workflows/repo_herd/):
+#   ./example_run.sh [DOMAIN] [NAME] [-- <pi-args>...]
+#   ./example_run.sh https://doos.provisium.io/ "VR-DOOS"
+#   ./example_run.sh https://example.org/ "Example Repo" -- --provider openai --model gpt-4o-mini
 #
 # Optional environment overrides:
 #   IMPACT_BACKEND=stub    # use placeholder quadrant placements instead of LLM (default: pi)
@@ -22,6 +22,18 @@ cd "$ROOT"
 
 DOMAIN="${1:-https://doos.provisium.io/}"
 NAME="${2:-VR-DOOS}"
+PI_PASS=()
+if [[ $# -ge 2 ]]; then
+  shift 2
+  if [[ $# -gt 0 ]]; then
+    if [[ "$1" == "--" ]]; then
+      PI_PASS=("$@")
+    else
+      PI_PASS=(-- "$@")
+    fi
+  fi
+fi
+
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 RUN_DIR="$ROOT/workflows/repo_herd/runs/$STAMP"
 
@@ -44,6 +56,9 @@ if [[ -n "${HINTS:-}" ]]; then
   for hint in $HINTS; do
     HERD_ARGS+=(--hint "$hint")
   done
+fi
+if [[ ${#PI_PASS[@]} -gt 0 ]]; then
+  HERD_ARGS+=("${PI_PASS[@]}")
 fi
 
 echo "==> Step 1/4: Running 23-check facet evaluation for $NAME ($DOMAIN)"

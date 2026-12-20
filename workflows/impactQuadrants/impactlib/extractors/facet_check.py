@@ -1,4 +1,4 @@
-"""Gap source "facet-check": the 19 webinar checks of a repo_herd facet job.
+"""Gap source "facet-check": the webinar facet checks of a repo_herd facet job.
 
 A gap is a check whose summary.md verdict is in cfg["gap_verdicts"]["facet-check"]
 (default: absent only). Every other verdict is counted in non_gaps and not plotted.

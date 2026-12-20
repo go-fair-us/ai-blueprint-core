@@ -118,12 +118,13 @@ def test_tb_portals_hints_and_single_run(tmp_path: Path) -> None:
     assert [job["run"] for job in runs] == ["A"]
     prompt = (tmp_path / "stamp" / repo["slug"] / "facet" / "prompt.txt").read_text(encoding="utf-8")
     assert "token based" not in prompt
-    assert "evals/reachable-fetch.md" in prompt
-    assert "evals/fair-signposting.md" in prompt
-    assert "evals/rights-and-license.md" in prompt
-    assert "evals/citation.md" in prompt
-    assert "evals/provenance-lineage.md" in prompt
-    assert "evals/competency-questions.md" in prompt
+    assert "prompts/evals/reachable-fetch.md" in prompt
+    assert "prompts/evals/fair-signposting.md" in prompt
+    assert "prompts/evals/rights-and-license.md" in prompt
+    assert "prompts/evals/citation.md" in prompt
+    assert "prompts/evals/provenance-lineage.md" in prompt
+    assert "prompts/evals/competency-questions.md" in prompt
+    assert "no MCP server is used" in prompt
 
 
 def test_repo_filter_and_only(tmp_path: Path) -> None:
@@ -356,3 +357,56 @@ gaps: []
     assert docs[0]["verdict"] == "present"
     assert "User-Agent: BlueprintEvalAgent/1.0" in docs[0]["client"]
     assert "```bash" in docs[0]["checks"][0]["evidence"]
+
+
+def test_run_jobs_serializes_same_host_and_runs_other_hosts_concurrently(tmp_path: Path) -> None:
+    out = tmp_path / "run"
+    out.mkdir()
+    log_file = tmp_path / "events.log"
+    manifest = {
+        "jobs": [
+            {"id": "a-facet", "kind": "facet", "host": "a.example", "dir": "a/facet"},
+            {"id": "a-ans", "kind": "answerability", "host": "a.example", "dir": "a/ans"},
+            {"id": "b-facet", "kind": "facet", "host": "b.example", "dir": "b/facet"},
+        ]
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    for job in manifest["jobs"]:
+        d = out / job["dir"]
+        d.mkdir(parents=True)
+        script = d / "run.sh"
+        script.write_text(
+            "#!/usr/bin/env bash\n"
+            f"echo 'start {job['id']}' >> '{log_file}'\n"
+            "sleep 0.15\n"
+            f"echo 'end {job['id']}' >> '{log_file}'\n"
+            f"echo 'exit_code=0' > '{d / 'meta.txt'}'\n"
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+
+    rc = jobs.run_jobs(out=out, concurrency=2, cwd=tmp_path, poll_interval=0.02)
+    assert rc == 0
+    events = log_file.read_text(encoding="utf-8").splitlines()
+    # Same-host jobs must never overlap: a-facet must end before a-ans starts.
+    assert events.index("end a-facet") < events.index("start a-ans")
+    # Different-host jobs run in parallel: b-facet starts before a-facet finishes.
+    assert events.index("start b-facet") < events.index("end a-facet")
+
+    # Non-zero exit in meta.txt returns 1.
+    (out / "b/facet/run.sh").write_text(
+        "#!/usr/bin/env bash\n"
+        f"echo 'exit_code=1' > '{out / 'b/facet/meta.txt'}'\n"
+        "exit 1\n",
+        encoding="utf-8",
+    )
+    rc_fail = jobs.run_jobs(out=out, concurrency=2, cwd=tmp_path, poll_interval=0.02)
+    assert rc_fail == 1
+
+
+def test_first_url_strips_quotes_and_backticks() -> None:
+    assert jobs.first_url("value 'https://example.org/datasets/1/' (ok)") == "https://example.org/datasets/1/"
+    assert jobs.first_url("see `https://example.org/api/`, then stop.") == "https://example.org/api/"
+    assert jobs.first_url('href="https://spdx.org/licenses/CC-BY-4.0".') == "https://spdx.org/licenses/CC-BY-4.0"

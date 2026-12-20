@@ -1,7 +1,7 @@
 # impactQuadrants
 
 Where should each repository start? This program takes the output of a `repo_herd` run
-(the 19-check facet review), treats every check that came back **absent** as a gap,
+(the 23-check facet review; also works with earlier 19-check runs), treats every check that came back **absent** as a gap,
 asks a model to place the fix for each gap on **effort to implement** (x) and **impact
 on agent access** (y), and builds a PDF:
 

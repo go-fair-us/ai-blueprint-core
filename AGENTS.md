@@ -78,7 +78,7 @@ User-facing install steps (Pi, uv, model credentials, Windows notes) are in `HAR
 
 `.pi/` is a separate project config. Its `mcp.json` points at the hosted ImmPort MCP server and at the local knowledge server. `./bin/pi` does not read `.pi/`: it passes `--no-skills` and loads skills through `extensions/load-skills.ts`. A plain `pi` started in this directory can pick up `.pi/` instead.
 
-`extensions/prompts/` holds one Pi prompt template per file in `prompts/evals/` (23 procedures). The filename is the command: `./bin/pi`, then `/robots-policy https://example.org/` and an optional second argument. The procedure text stays in `prompts/evals/` and can still be pasted into another model. The catalog of questions is `docs/evalPrompts.md`. When an evaluation changes, update the matching template in the same change. `python extensions/eval_prompt_templates.py` checks that the two copies still match; `--write` refreshes the templates.
+`extensions/prompts/` holds one Pi prompt template per file in `prompts/evals/` (24 procedures). The filename is the command: `./bin/pi`, then `/robots-policy https://example.org/` and an optional second argument. The procedure text stays in `prompts/evals/` and can still be pasted into another model. The catalog of questions is `docs/evalPrompts.md`. When an evaluation changes, update the matching template in the same change. `python extensions/eval_prompt_templates.py` checks that the two copies still match; `--write` refreshes the templates.
 
 ## MCP knowledge server (`mcp_bp/`)
 
@@ -120,7 +120,7 @@ Details: `src/webmcp/README.md` and `okf/webmcp/README.md`.
 | `contextPrompt.md` / `contextPromptShort.md` | Blueprint context primers for grounding a model |
 | `workPlanInterview.md` / `workPlanSpec.md` | Interview + spec for repository work plans |
 | `fairAssessorAgentOpenCode.md` | Pointer/config for the OpenCode agent variant |
-| `evals/` | 23 single-question website evaluation procedures (sitemap, robots policy, `llms.txt`, Dataset JSON-LD, OpenAPI discovery, and the rest listed in `docs/evalPrompts.md`). Mirrored as Pi templates in `extensions/prompts/`; keep the two in sync |
+| `evals/` | 24 single-question website evaluation procedures (sitemap, robots policy, `llms.txt`, FAIR Signposting, Dataset JSON-LD, OpenAPI discovery, and the rest listed in `docs/evalPrompts.md`). Mirrored as Pi templates in `extensions/prompts/`; keep the two in sync |
 | `api_examples/` | Worked Section 3 API compatibility report (Metabolomics Workbench REST API) |
 | `ror_experiment/` | ROR ID resolver prompt plus a sample model output |
 
@@ -215,13 +215,13 @@ Prebuilt RDF snapshots are under `graphs/` (`niaid_blueprint.ttl`, `niaid_with_a
 
 ## Batch workflows (`workflows/`)
 
-These sit outside the skill bundle. Live herd runs need Pi on `PATH`, and the facet jobs also need the MCP knowledge server. `workflows/repo_herd/runs/` is gitignored.
+These sit outside the skill bundle. Live herd runs need Pi on `PATH` (no Herdr daemon and no MCP server are required). `workflows/repo_herd/runs/` is gitignored.
 
 | Path | Role |
 |------|------|
-| `workflows/repo_herd/` | One fresh Pi process per repository: the 19-check facet review (reachable, readable, callable, meaningful) and competency-answerability runs. Entry point: `workflows/repo_herd/run-repo-herd.sh`. Its README names `workflows/shell_herdr_copy/`; that directory is not in the tree. |
+| `workflows/repo_herd/` | Standalone Pi runner (one fresh `--no-mcp` Pi process per repository): the 23-check facet review (reachable, readable, callable, meaningful) and optional competency-answerability runs, supporting both CSV batches and single domains (`--url`, `--name`, `--hint`). Entry points: `workflows/repo_herd/run-repo-herd.sh` and `workflows/repo_herd/example_run.sh` (end-to-end JSON + PDFs). |
 | `workflows/report-template/` | YAML to a landscape PDF of an agent-access review (Jinja2, WeasyPrint, matplotlib). `python3 workflows/report-template/build.py`. |
-| `workflows/impactQuadrants/` | Places each **absent** check from a `repo_herd` run on effort and impact, then writes a PDF. `impactQuadrantsOLD/` is the earlier standalone plotter; use `impactQuadrants/`. |
+| `workflows/impactQuadrants/` | Extracts gaps (`absent` by default, or `absent` + `partial` via `impact-absent-partial.yaml`) from a `repo_herd` run, plots effort vs. impact (`impact.py`), and renders per-repository detailed gap PDFs (`gap_detail.py`). `impactQuadrantsOLD/` is the earlier standalone plotter; use `impactQuadrants/`. |
 | `workflows/glossary2SKOS/` | Notes from a one-off glossary-to-SKOS experiment. The Turtle file in this repo is `workflows/glossary2SKOS/niaid-si-glossary.skos.ttl`. The README's link under `docs/Webinar_Nov_2026/assets/glossary2SKOS/` does not resolve. |
 
 ## Bio/NIH MCP catalog (`mcp-catalog/`)
@@ -237,7 +237,8 @@ Curated list of biomedical and NIH MCP servers, plus room for skills and plugins
 | `docs/BluePrint/NIAID_Blueprint_v2_26Sep2025_forExternal.md` | Authoritative Blueprint spec (from PDF) |
 | `docs/WorkPlans/` | Work Plans supplementary material |
 | `docs/metadataGeneration.md` | URL → metadata extraction story |
-| `docs/evalPrompts.md` | Catalog of the 23 `prompts/evals/` procedures, suggested order, and shared YAML verdicts |
+| `docs/evalPrompts.md` | Catalog of the 24 `prompts/evals/` procedures, suggested order, and shared YAML verdicts |
+| `docs/EVALUATIONS.md` | Color-coded Mermaid architecture map connecting `prompts/evals/`, `docs/checklist/`, `workflows/repo_herd/`, `mcp_bp/`, skills, and PDF builders |
 | `docs/Webinar_Nov_2026/` | 6 November 2026 webinar slides, glossary, bibliography, and handouts |
 | `docs/checklist/` | Action list for repository teams after that webinar. `checklist.md` is the only content authority; `build.py` renders HTML and PDF. Not a score or a certification |
 | `docs/metabolomics-workplan/` | Metabolomics Workbench work plan drafts and a Pi-vs-LibreChat assessment comparison (`repoAssessment.md`) |
@@ -272,6 +273,8 @@ uv run --with pytest pytest src/cedar/tests
 uv run --with pytest pytest src/genMeta/tests
 uv run --with pytest pytest niaid-blueprint/skills/niaid-bp-api-assess/tests
 uv run --with pytest pytest workflows/repo_herd/tests
+uv run --with pytest pytest workflows/report-template/tests
+uv run --with pytest pytest workflows/impactQuadrants/tests
 uv run --no-project --with pytest python -m pytest extensions/test_eval_prompts.py
 uv run --no-project --with pyyaml --with jsonschema python -m unittest discover mcp-catalog/tests
 uv run --no-project --with pytest --with markdown==3.11 --with weasyprint==70.0 \

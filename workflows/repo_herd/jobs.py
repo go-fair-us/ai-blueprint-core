@@ -12,7 +12,10 @@ import argparse
 import csv
 import json
 import re
+import signal
+import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -53,7 +56,7 @@ FACETS: tuple[tuple[str, str], ...] = (
 VERDICTS = {"present", "partial", "absent", "blocked", "not-observable"}
 METABOLOMICS_HOST = "www.metabolomicsworkbench.org"
 PRIOR_NOTES = (
-    'read_prompt_file path "api_examples/MW_REST_API_NIAID_Blueprint_Compatibility.md" '
+    'Read `prompts/api_examples/MW_REST_API_NIAID_Blueprint_Compatibility.md` '
     "only as prior notes from October 2026. Re-test every claim against a response "
     "you receive in this run. A block recorded there is not today's verdict."
 )
@@ -74,7 +77,7 @@ UNQUOTED_SCALAR_RE = re.compile(
     r"([^\"'|>\[\{\n].*:[ \t]+.*)$",
     re.MULTILINE,
 )
-URL_RE = re.compile(r"https?://[^\s)>\"]+")
+URL_RE = re.compile(r"https?://[^\s)>\"'`]+")
 CONTAINS_RE = re.compile(
     r"^contains:\s*(?:'[^']*'|\"[^\"]*\")(?:\s+AND\s*(?:'[^']*'|\"[^\"]*\"))*$",
     re.IGNORECASE,
@@ -663,7 +666,7 @@ def first_url(value: object) -> str | None:
     if isinstance(value, str):
         match = URL_RE.search(value)
         if match:
-            return match.group(0).rstrip(".,;")
+            return match.group(0).rstrip(".,;:'\"`")
         return None
     if isinstance(value, dict):
         url = value.get("url")
@@ -994,6 +997,127 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_jobs(out: Path, concurrency: int = 3, cwd: Path | None = None, poll_interval: float = 0.5) -> int:
+    """Execute prepared job run.sh scripts directly in parallel (at most one per host).
+
+    No Herdr daemon is required. Returns 0 when all jobs exited cleanly (meta.txt
+    exit_code=0), or 1 if any job exited non-zero or failed to write meta.txt.
+    """
+    if concurrency < 1:
+        raise SystemExit("--concurrency must be at least 1")
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    pending: list[dict] = list(manifest.get("jobs") or [])
+    total = len(pending)
+    if total == 0:
+        return 0
+
+    work_cwd = str(cwd) if cwd is not None else None
+    active: dict[str, tuple[dict, subprocess.Popen, float]] = {}
+    busy_hosts: set[str] = set()
+    done = 0
+    interrupted = False
+
+    def _terminate_active(signum, _frame) -> None:
+        nonlocal interrupted
+        interrupted = True
+        print(f"Received signal {signum}; terminating {len(active)} active job(s)...", file=sys.stderr)
+        for _jid, (_job, proc, _started) in list(active.items()):
+            try:
+                proc.terminate()
+            except OSError:
+                pass
+
+    prev_int = signal.getsignal(signal.SIGINT)
+    prev_term = signal.getsignal(signal.SIGTERM)
+    in_main_thread = True
+    try:
+        signal.signal(signal.SIGINT, _terminate_active)
+        signal.signal(signal.SIGTERM, _terminate_active)
+    except ValueError:
+        in_main_thread = False
+
+    try:
+        while (pending and not interrupted) or active:
+            # Launch eligible jobs while slots are free and hosts are idle.
+            if not interrupted:
+                idx = 0
+                while idx < len(pending) and len(active) < concurrency:
+                    job = pending[idx]
+                    host = str(job.get("host") or "")
+                    if host and host in busy_hosts:
+                        idx += 1
+                        continue
+                    pending.pop(idx)
+                    job_dir = out / str(job["dir"])
+                    meta_path = job_dir / "meta.txt"
+                    if meta_path.exists():
+                        meta_path.unlink()
+                    script = job_dir / "run.sh"
+                    proc = subprocess.Popen(
+                        ["bash", str(script)],
+                        cwd=work_cwd,
+                        stdout=subprocess.DEVNULL,
+                    )
+                    job_id = str(job["id"])
+                    active[job_id] = (job, proc, time.monotonic())
+                    if host:
+                        busy_hosts.add(host)
+                    print(
+                        f"started {job_id} ({done}/{total} done, {len(active)} running)",
+                        file=sys.stderr,
+                    )
+
+            # Reap finished jobs.
+            finished_ids: list[str] = []
+            for job_id, (job, proc, started) in list(active.items()):
+                rc = proc.poll()
+                if rc is None:
+                    continue
+                finished_ids.append(job_id)
+                host = str(job.get("host") or "")
+                if host:
+                    busy_hosts.discard(host)
+                elapsed = int(round(time.monotonic() - started))
+                meta_code = _meta_exit(out / str(job["dir"]) / "meta.txt")
+                done += 1
+                print(
+                    f"finished {job_id} (exit {meta_code or rc}, {elapsed}s; {done}/{total} done)",
+                    file=sys.stderr,
+                )
+            for job_id in finished_ids:
+                active.pop(job_id, None)
+
+            if active or (pending and not interrupted):
+                time.sleep(poll_interval)
+    finally:
+        if in_main_thread:
+            signal.signal(signal.SIGINT, prev_int)
+            signal.signal(signal.SIGTERM, prev_term)
+
+    if interrupted:
+        return 130
+
+    failures = 0
+    for job in manifest.get("jobs") or []:
+        meta_path = out / str(job["dir"]) / "meta.txt"
+        code = _meta_exit(meta_path)
+        if not meta_path.is_file():
+            print(f"missing {meta_path}", file=sys.stderr)
+            failures += 1
+        elif code != "0":
+            print(f"non-zero exit in {meta_path} ({code or 'unknown'})", file=sys.stderr)
+            failures += 1
+    return 1 if failures else 0
+
+
+def _cmd_run(args: argparse.Namespace) -> int:
+    return run_jobs(
+        out=Path(args.out),
+        concurrency=args.concurrency,
+        cwd=Path(args.cwd) if args.cwd else None,
+    )
+
+
 def _cmd_finish(args: argparse.Namespace) -> int:
     finish(Path(args.out))
     print(f"Summary: {args.out}/summary.md")
@@ -1016,6 +1140,12 @@ def main(argv: list[str] | None = None) -> int:
     prepare_parser.add_argument("--repos", default="")
     prepare_parser.add_argument("--only", default="all", choices=["all", "facet", "answerability"])
     prepare_parser.set_defaults(func=_cmd_prepare)
+
+    run_parser = sub.add_parser("run", help="Execute prepared run.sh jobs directly without Herdr.")
+    run_parser.add_argument("--out", required=True)
+    run_parser.add_argument("--concurrency", type=int, default=3)
+    run_parser.add_argument("--cwd", default="")
+    run_parser.set_defaults(func=_cmd_run)
 
     finish_parser = sub.add_parser("finish", help="Write summary.md and answerability scores.")
     finish_parser.add_argument("--out", required=True)
