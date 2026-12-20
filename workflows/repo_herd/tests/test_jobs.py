@@ -332,3 +332,27 @@ def test_single_url_defaults_name_to_host_and_validates_conflicts(tmp_path: Path
             template_path=HERE / "facet-prompt.md",
             out=tmp_path / "bad4",
         )
+
+
+def test_load_report_docs_handles_unquoted_colons_and_inline_backticks() -> None:
+    report = '''## Be readable
+
+```yaml
+evaluation: agent-documentation
+target: https://example.org/
+verdict: present
+client: curl 8.23.0 (raw HTTP); User-Agent: BlueprintEvalAgent/1.0 (test)
+checks:
+  - id: docs-readable
+    result: pass
+    evidence: "raw SKILL.md includes '```bash python run.py ```' and links /docs"
+summary: Docs are readable: all checks passed.
+gaps: []
+```
+'''
+    docs = jobs.load_report_docs(report)
+    assert len(docs) == 1
+    assert docs[0]["evaluation"] == "agent-documentation"
+    assert docs[0]["verdict"] == "present"
+    assert "User-Agent: BlueprintEvalAgent/1.0" in docs[0]["client"]
+    assert "```bash" in docs[0]["checks"][0]["evidence"]

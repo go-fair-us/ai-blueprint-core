@@ -14,7 +14,15 @@ from pathlib import Path
 import yaml
 
 UNPARSED_NOTE = "report did not include this evaluation"  # jobs.py facet_rows() note
-FENCE_RE = re.compile(r"```ya?ml\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
+FENCE_RE = re.compile(
+    r"^[ \t]*```ya?ml[ \t]*\r?\n(.*?)^[ \t]*```[ \t]*$",
+    re.DOTALL | re.IGNORECASE | re.MULTILINE,
+)
+UNQUOTED_SCALAR_RE = re.compile(
+    r"^([ \t]*(?:client|summary|evidence|answer|target|sampled_record):[ \t]+)"
+    r"([^\"'|>\[\{\n].*:[ \t]+.*)$",
+    re.MULTILINE,
+)
 # All verdicts jobs.py can write, plus "unparsed" (summary row whose YAML block was missing).
 VERDICTS = ["present", "partial", "absent", "blocked", "not-observable", "unparsed"]
 
@@ -111,6 +119,14 @@ def stamp_text(stamp: str) -> str:
     return f"{dt.day} {dt.strftime('%B %Y, %H:%M')} UTC"
 
 
+def _repair_yaml_scalars(chunk: str) -> str:
+    """Quote unquoted single-line scalar values containing ': ' (e.g. 'User-Agent: ...')."""
+    return UNQUOTED_SCALAR_RE.sub(
+        lambda m: f"{m.group(1)}{json.dumps(m.group(2).rstrip())}",
+        chunk,
+    )
+
+
 def load_yaml_blocks(text: str) -> tuple[dict[str, dict], list[str]]:
     """Fenced YAML blocks that carry `evaluation:`; returns ({evaluation: doc}, [ids whose
     block is present but does not parse])."""
@@ -120,10 +136,13 @@ def load_yaml_blocks(text: str) -> tuple[dict[str, dict], list[str]]:
         try:
             data = yaml.safe_load(chunk)
         except yaml.YAMLError:
-            m = re.search(r"^evaluation:\s*([\w.-]+)", chunk, re.M)
-            if m:
-                broken.append(m.group(1))
-            continue
+            try:
+                data = yaml.safe_load(_repair_yaml_scalars(chunk))
+            except yaml.YAMLError:
+                m = re.search(r"^evaluation:\s*([\w.-]+)", chunk, re.M)
+                if m:
+                    broken.append(m.group(1))
+                continue
         if isinstance(data, dict) and isinstance(data.get("evaluation"), str):
             docs.setdefault(data["evaluation"].strip(), data)
     return docs, broken

@@ -65,7 +65,15 @@ No single-host competency-question run is on file for this repository in `compQu
 The facet review still includes `evals/competency-questions.md`, which checks whether the site published its own list. This herd does not invent questions.
 """
 
-FENCE_RE = re.compile(r"```yaml\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
+FENCE_RE = re.compile(
+    r"^[ \t]*```ya?ml[ \t]*\r?\n(.*?)^[ \t]*```[ \t]*$",
+    re.DOTALL | re.IGNORECASE | re.MULTILINE,
+)
+UNQUOTED_SCALAR_RE = re.compile(
+    r"^([ \t]*(?:client|summary|evidence|answer|target|sampled_record):[ \t]+)"
+    r"([^\"'|>\[\{\n].*:[ \t]+.*)$",
+    re.MULTILINE,
+)
 URL_RE = re.compile(r"https?://[^\s)>\"]+")
 CONTAINS_RE = re.compile(
     r"^contains:\s*(?:'[^']*'|\"[^\"]*\")(?:\s+AND\s*(?:'[^']*'|\"[^\"]*\"))*$",
@@ -626,6 +634,14 @@ def _require_yaml():
     return yaml
 
 
+def _repair_yaml_scalars(chunk: str) -> str:
+    """Quote unquoted single-line scalar values containing ': ' (e.g. 'User-Agent: ...')."""
+    return UNQUOTED_SCALAR_RE.sub(
+        lambda m: f"{m.group(1)}{json.dumps(m.group(2).rstrip())}",
+        chunk,
+    )
+
+
 def load_report_docs(text: str) -> list[dict]:
     parser = _require_yaml()
     chunks = FENCE_RE.findall(text) or [text]
@@ -634,7 +650,10 @@ def load_report_docs(text: str) -> list[dict]:
         try:
             data = parser.safe_load(chunk)
         except parser.YAMLError:
-            continue
+            try:
+                data = parser.safe_load(_repair_yaml_scalars(chunk))
+            except parser.YAMLError:
+                continue
         if isinstance(data, dict) and ("evaluation" in data or "checks" in data):
             docs.append(data)
     return docs

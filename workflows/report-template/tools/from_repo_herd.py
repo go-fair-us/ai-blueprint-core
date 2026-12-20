@@ -70,7 +70,10 @@ GRADES = {
                   "phrase": "{n} have no saved report"},
 }
 UNPARSED_NOTE = "report did not include this evaluation"  # jobs.py facet_rows() note
-FENCE_RE = re.compile(r"```yaml\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
+FENCE_RE = re.compile(
+    r"^[ \t]*```ya?ml[ \t]*\r?\n(.*?)^[ \t]*```[ \t]*$",
+    re.DOTALL | re.IGNORECASE | re.MULTILINE,
+)
 
 
 class Run:
