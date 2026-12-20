@@ -165,6 +165,7 @@ if [[ -z "$OUT" ]]; then
   OUT="$HERE/runs/$STAMP"
 fi
 mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
 
 if ! command -v uv >/dev/null 2>&1; then
   echo "uv is required to run workflows/repo_herd/jobs.py" >&2
