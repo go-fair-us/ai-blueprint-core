@@ -5,7 +5,7 @@ This document maps how the repository's **November 2026 webinar evaluation syste
 At the center of the system are three core components that all draw from the same November 2026 webinar ([`Webinar_Nov_2026/`](Webinar_Nov_2026/)) and shared 24-file prompt library ([`prompts/evals/`](../prompts/evals/)):
 
 1. **[`prompts/evals/`](../prompts/evals/)** — 24 atomic, single-question website evaluation procedures with a shared YAML verdict format (`present`, `partial`, `absent`, `blocked`, `not-observable`).
-2. **[`docs/checklist/`](checklist/)** — The 33-item human action list ([`checklist.md`](checklist/checklist.md)), 1-page handout ([`quick-start.md`](checklist/quick-start.md)), and AI routing companion ([`ai-review.md`](checklist/ai-review.md)) mapping checklist IDs to 19 pinned evals (`f0a7198`; `fair-signposting.md` is now available for `RD-04` once the pin is refreshed).
+2. **[`docs/checklist/`](checklist/)** — The 33-item human action list ([`checklist.md`](checklist/checklist.md)), 1-page handout ([`quick-start.md`](checklist/quick-start.md)), and AI routing companion ([`ai-review.md`](checklist/ai-review.md)) mapping checklist IDs to 20 pinned evals (`1ea96dc`, covering 19 `eval` + 1 `partial` + 13 `manual`).
 3. **[`workflows/repo_herd/`](../workflows/repo_herd/)** — The automated runner (Pi + Herdr) that executes 23 facet checks plus competency-answerability runs across either a CSV of repository domains or a single domain via `--url` (with optional `--name` and repeatable `--hint`), and feeds downstream PDF report generators.
 
 ---
@@ -51,7 +51,7 @@ flowchart TD
 
     subgraph CHECKLIST_SYS["Checklist Layer (docs/checklist/)"]
         cl_md["checklist.md (33 items) & quick-start.md"]:::doc
-        ai_rev["ai-review.md · maps 33 IDs to 19 evals + 14 manual"]:::proc
+        ai_rev["ai-review.md · maps 33 IDs to 20 evals + 13 manual"]:::proc
         cl_build["docs/checklist/build.py · Markdown + WeasyPrint"]:::exec
         cl_dist["docs/checklist/dist/ · 4 HTML + 4 PDF views"]:::product
     end
@@ -125,7 +125,7 @@ flowchart TD
 
 ## 2. How the 24 Eval Prompts Split Between `repo_herd` and `docs/checklist`
 
-Originally (`2026-11-17`), `workflows/repo_herd/` ran 19 checks copied from `repoAssessment.md` and omitted the three rights/citation/provenance evals. With `fair-signposting.md` added and all four wired into `repo_herd`, **`repo_herd` now runs all 23 non-answerability evals** (covering every eval mapped in `docs/checklist/ai-review.md` plus `RD-04` Signposting) alongside its separate `competency-answerability` job:
+Originally (`2026-11-17`), `workflows/repo_herd/` ran 19 checks copied from `repoAssessment.md` and omitted the three rights/citation/provenance evals. With `fair-signposting.md` added, all four wired into `repo_herd`, and `docs/checklist/ai-review.md` pinned to `1ea96dc`, **`repo_herd` now runs all 23 non-answerability evals**—covering **every single eval mapped in `docs/checklist/ai-review.md`**—alongside its separate `competency-answerability` job:
 
 ```mermaid
 flowchart LR
@@ -135,32 +135,28 @@ flowchart LR
 
     pool["prompts/evals/ · 24 total files"]:::proc
 
-    shared["19 Shared Evals (all checklist-mapped evals) · robots-policy, sitemap, server-rendered-content, markdown-negotiation, llms-txt, agent-documentation, openapi-discovery, metadata-api, api-http-behavior, dataset-jsonld, mcp-exposure, persistent-identifiers, vocabulary, metadata-profile, rights-and-license, citation, provenance-lineage, shacl-shapes, sssom-mappings"]:::proc
+    shared["20 Shared Evals (all checklist-mapped evals) · robots-policy, sitemap, server-rendered-content, fair-signposting, markdown-negotiation, llms-txt, agent-documentation, openapi-discovery, metadata-api, api-http-behavior, dataset-jsonld, mcp-exposure, persistent-identifiers, vocabulary, metadata-profile, rights-and-license, citation, provenance-lineage, shacl-shapes, sssom-mappings"]:::proc
 
-    signpost["1 New Signposting Eval · fair-signposting (RD-04; pending ai-review.md pin refresh)"]:::proc
     herd_extra["3 Extra repo_herd Facet Evals · reachable-fetch, bulk-export, competency-questions"]:::proc
     ans_eval["1 Separate Answerability Eval · competency-answerability"]:::proc
-    manual13["13 Remaining Manual Checklist Items · operator logs/WAF/429/OAuth, AIPREF, RSL, ard.json, Plugins, TDMRep, SPARQL RL, EVL-01..03"]:::doc
+    manual13["13 Manual Checklist Items · operator logs/WAF/429/OAuth, AIPREF, RSL, ard.json, Plugins, TDMRep, SPARQL RL, EVL-01..03"]:::doc
 
     herd_box["workflows/repo_herd/ · 23 facet checks + answerability job"]:::exec
-    cl_box["docs/checklist/ai-review.md · 18 eval + 1 partial (MEA-08) + 14 manual at pinned f0a7198"]:::proc
+    cl_box["docs/checklist/ai-review.md · 19 eval + 1 partial (MEA-08) + 13 manual at pinned 1ea96dc"]:::proc
 
     pool --> shared
-    pool --> signpost
     pool --> herd_extra
     pool --> ans_eval
 
     shared --> herd_box
-    signpost --> herd_box
     herd_extra --> herd_box
     ans_eval --> herd_box
 
     shared --> cl_box
-    signpost -. "ready for RD-04 pin update" .-> cl_box
     manual13 --> cl_box
 ```
 
-> **Note on counts:** Inside `docs/checklist/ai-review.md` (currently pinned to commit `f0a7198`), `robots-policy.md` is shared by two items (`RCH-02` and `RCH-03`), while `CAL-02` maps to two eval files (`metadata-api.md` and `api-http-behavior.md`), so 19 unique eval files cover 19 checklist IDs (`18 eval` + `1 partial` for `MEA-08`). Updating the pin in `ai-review.md` after pushing `fair-signposting.md` will move `RD-04` from `manual` to `eval`.
+> **Note on counts:** Inside `docs/checklist/ai-review.md` (pinned to commit `1ea96dc`), `robots-policy.md` is shared by two items (`RCH-02` and `RCH-03`), while `CAL-02` maps to two eval files (`metadata-api.md` and `api-http-behavior.md`), so 20 unique eval files cover 20 checklist IDs (`19 eval` + `1 partial` for `MEA-08`).
 
 ---
 
@@ -248,7 +244,7 @@ flowchart LR
 | [`robots-policy.md`](../prompts/evals/robots-policy.md) | Facet (Be reachable) | `RCH-02`, `RCH-03` | `niaid-bp-robots/scripts/check_robots.py` |
 | [`sitemap.md`](../prompts/evals/sitemap.md) | Facet (Be readable) | `RD-01` | `niaid-bp-sitemap/scripts/check_sitemap.py` |
 | [`server-rendered-content.md`](../prompts/evals/server-rendered-content.md) | Facet (Be readable) | `RD-02` | — |
-| [`fair-signposting.md`](../prompts/evals/fair-signposting.md) | Facet (Be readable) | `RD-04` *(pending `ai-review.md` pin refresh)* | — |
+| [`fair-signposting.md`](../prompts/evals/fair-signposting.md) | Facet (Be readable) | `RD-04` | — |
 | [`markdown-negotiation.md`](../prompts/evals/markdown-negotiation.md) | Facet (Be readable) | `RD-03` | — |
 | [`llms-txt.md`](../prompts/evals/llms-txt.md) | Facet (Be readable) | `RD-05` | `niaid-bp-llms/scripts/check_llms.py` |
 | [`bulk-export.md`](../prompts/evals/bulk-export.md) | Facet (Be readable) | — *(not primary)* | — |
@@ -269,7 +265,7 @@ flowchart LR
 | [`competency-questions.md`](../prompts/evals/competency-questions.md) | Facet (Be meaningful) | — *(not primary)* | — |
 | [`competency-answerability.md`](../prompts/evals/competency-answerability.md) | Separate `answerability` job | — *(not primary)* | — |
 
-The remaining **13 checklist items** without an eval prompt in `prompts/evals/` are: `RCH-01`, `RCH-04`, `RCH-05`, `RCH-06`, `RCH-07`, `RD-07`, `RD-08`, `CAL-05`, `MEA-07`, `MEA-09`, `EVL-01`, `EVL-02`, and `EVL-03` (plus `RD-04` remains listed as `manual` in `ai-review.md` until its pinned commit is refreshed).
+The remaining **13 checklist items** have no automated eval prompt in `prompts/evals/` and are marked `manual` in [`docs/checklist/ai-review.md`](checklist/ai-review.md): `RCH-01`, `RCH-04`, `RCH-05`, `RCH-06`, `RCH-07`, `RD-07`, `RD-08`, `CAL-05`, `MEA-07`, `MEA-09`, `EVL-01`, `EVL-02`, and `EVL-03`.
 
 ---
 

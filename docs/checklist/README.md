@@ -34,7 +34,7 @@ Do not hand-edit files under `dist/`. The filtered checklist views share `checkl
 
 ## AI review companion
 
-[`ai-review.md`](ai-review.md) maps each checklist ID to an existing eval prompt when one fits, using raw GitHub URLs pinned to commit `f0a7198e0fea7b4d16a5d5fc7bfa3e115c052973`. Items without a fitting prompt are marked manual rather than forced onto an unrelated file. This companion is not a score, certification, or legal opinion. The one-page [`quick-start.md`](quick-start.md) stays general and does not depend on it.
+[`ai-review.md`](ai-review.md) maps each checklist ID to an existing eval prompt when one fits, using raw GitHub URLs pinned to commit `1ea96dc1f486d169902880a42f9ef5f292ffdc08`. Items without a fitting prompt are marked manual rather than forced onto an unrelated file. This companion is not a score, certification, or legal opinion. The one-page [`quick-start.md`](quick-start.md) stays general and does not depend on it.
 
 Typical first run:
 

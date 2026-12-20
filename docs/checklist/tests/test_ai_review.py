@@ -18,9 +18,9 @@ EVALS_DIR = REPO_ROOT / "prompts" / "evals"
 sys.path.insert(0, str(CHECKLIST_DIR))
 import build  # noqa: E402
 
-PINNED_SHA = "f0a7198e0fea7b4d16a5d5fc7bfa3e115c052973"
+PINNED_SHA = "1ea96dc1f486d169902880a42f9ef5f292ffdc08"
 CHECKLIST_SHA = "c7053c04d88eed8013ec052ab61bbccbaf5b3917"
-BRANCH = "docs/webinar-nov2026-repository-checklist"
+BRANCH = "master"
 COMPANION_RAW = (
     "https://raw.githubusercontent.com/go-fair-us/ai-blueprint-core/"
     f"{BRANCH}/docs/checklist/ai-review.md"
@@ -65,6 +65,7 @@ ALLOWED_EVAL_FOR_ID = {
     "RD-01": {"sitemap"},
     "RD-02": {"server-rendered-content"},
     "RD-03": {"markdown-negotiation"},
+    "RD-04": {"fair-signposting"},
     "RD-05": {"llms-txt"},
     "RD-06": {"agent-documentation"},
     "CAL-01": {"openapi-discovery"},
@@ -87,7 +88,6 @@ MANUAL_IDS = {
     "RCH-05",
     "RCH-06",
     "RCH-07",
-    "RD-04",
     "RD-07",
     "RD-08",
     "CAL-05",
@@ -123,7 +123,7 @@ REQUIRED_CAP_TOKENS = {
     "RD-01": {"public-fetch", "status", "raw-headers", "raw-body"},
     "RD-02": {"public-fetch", "status", "raw-headers", "raw-body"},
     "RD-03": {"public-fetch", "status", "raw-headers", "raw-body", "set-Accept"},
-    "RD-04": {"manual"},
+    "RD-04": {"public-fetch", "status", "raw-headers", "raw-body", "Link-header", "meta-link"},
     "RD-05": {"public-fetch", "status", "raw-headers", "raw-body"},
     "RD-06": {"public-fetch", "status", "raw-headers", "raw-body", "optional-render"},
     "RD-07": {"manual"},
@@ -195,9 +195,9 @@ def test_mapping_covers_all_checklist_ids_exactly_once() -> None:
     assert found == expected
     assert len(found) == len(set(found)) == 33
     coverage = {row["id"]: row["coverage"] for row in rows}
-    assert sum(1 for value in coverage.values() if value == "eval") == 18
+    assert sum(1 for value in coverage.values() if value == "eval") == 19
     assert sum(1 for value in coverage.values() if value == "partial") == 1
-    assert sum(1 for value in coverage.values() if value == "manual") == 14
+    assert sum(1 for value in coverage.values() if value == "manual") == 13
 
 
 def test_pinned_eval_paths_are_valid_local_files() -> None:
@@ -263,6 +263,7 @@ def test_capability_column_matches_prompt_needs() -> None:
 def test_high_risk_rows_state_residual_gaps() -> None:
     notes = {row["id"]: row["notes"] for row in _mapping_rows()}
     assert "SKILL.md" in notes["RD-06"] or "skill-md" in notes["RD-06"]
+    assert "Link" in notes["RD-04"] and "payload" in notes["RD-04"]
     assert "initial-HTML" in notes["CAL-03"]
     assert "API JSON-LD" in notes["CAL-03"] or "profile" in notes["CAL-03"]
     assert notes["CAL-04"].startswith("Discovery only")
