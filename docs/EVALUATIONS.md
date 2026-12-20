@@ -6,7 +6,7 @@ At the center of the system are three core components that all draw from the sam
 
 1. **[`prompts/evals/`](../prompts/evals/)** — 24 atomic, single-question website evaluation procedures with a shared YAML verdict format (`present`, `partial`, `absent`, `blocked`, `not-observable`).
 2. **[`docs/checklist/`](checklist/)** — The 33-item human action list ([`checklist.md`](checklist/checklist.md)), 1-page handout ([`quick-start.md`](checklist/quick-start.md)), and AI routing companion ([`ai-review.md`](checklist/ai-review.md)) mapping checklist IDs to 20 pinned evals (`1ea96dc`, covering 19 `eval` + 1 `partial` + 13 `manual`).
-3. **[`workflows/repo_herd/`](../workflows/repo_herd/)** — The automated runner (Pi + Herdr) that executes 23 facet checks plus competency-answerability runs across either a CSV of repository domains or a single domain via `--url` (with optional `--name` and repeatable `--hint`), and feeds downstream PDF report generators.
+3. **[`workflows/repo_herd/`](../workflows/repo_herd/)** — The standalone automated runner (native Pi subprocess pool—no Herdr and no MCP server required) that executes 23 facet checks plus optional competency-answerability runs across either a CSV of repository domains or a single domain via `--url` (with optional `--name` and repeatable `--hint`), and feeds downstream PDF report generators via `example_run.sh`.
 
 ---
 
@@ -57,14 +57,14 @@ flowchart TD
     end
 
     subgraph RUNTIME["Runtime Services & Interactive Glue"]
-        mcp["mcp_bp/ (./bin/run_mcp.sh) · HTTP MCP knowledge server"]:::infra
+        mcp["mcp_bp/ (./bin/run_mcp.sh) · HTTP MCP server (web/external clients)"]:::infra
         sync["extensions/eval_prompt_templates.py · sync check/write"]:::infra
         pi_ext["bin/pi + extensions/prompts/ · 24 interactive /slash commands"]:::exec
         skills["niaid-blueprint/skills/ · robots, sitemap, llms, api-assess, validation"]:::exec
     end
 
     subgraph BATCH_EXEC["Executable Batch Workflows & Report Builders"]
-        herd["workflows/repo_herd/run-repo-herd.sh · Pi + Herdr batch runner"]:::exec
+        herd["workflows/repo_herd/run-repo-herd.sh · standalone local Pi runner (--no-mcp)"]:::exec
         metab_sh["compQuestions/metabolomics/run-metabolomics-answerability.sh"]:::exec
         herd_runs["workflows/repo_herd/runs/{stamp}/ · report.md, summary.md, score.md"]:::product
         rep_tpl["workflows/report-template/build.py · Jinja2 + WeasyPrint"]:::exec
@@ -98,16 +98,18 @@ flowchart TD
     evals --> sync --> pi_ext
     pi_ext -. "manual single-check runs" .-> assess
 
-    %% MCP & skill wiring into repo_herd
+    %% MCP wiring (for external/web clients like LibreChat)
     evals --> mcp
     evalcat --> mcp
     webinar --> mcp
     skills --> mcp
 
+    %% Standalone local file wiring into repo_herd (no MCP, no Herdr)
+    evals --> herd
+    evalcat --> herd
     pilot --> herd
     repo_csv --> herd
     compq --> herd
-    mcp --> herd
     skills --> herd
     herd --> herd_runs
 
@@ -172,19 +174,16 @@ flowchart LR
     classDef infra fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#451a03
     classDef doc fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#1e293b
 
-    subgraph PATH1["Path A: Automated Repo Herd Evaluation (CSV or --url)"]
-        in_csv["NIAID_RepostoryList.csv (or --url / --hint) + compQuestions/"]:::proc
-        srv_mcp["./bin/run_mcp.sh (mcp_bp)"]:::infra
-        run_herd["workflows/repo_herd/run-repo-herd.sh"]:::exec
+    subgraph PATH1["Path A: Standalone Repo Herd Evaluation (CSV or --url; no daemons)"]
+        in_csv["NIAID_RepostoryList.csv (or --url / --hint) + local prompts/evals/"]:::proc
+        run_herd["workflows/repo_herd/run-repo-herd.sh (or example_run.sh)"]:::exec
         out_run["runs/{stamp}/summary.md + report.md + score.md"]:::product
         run_rep["workflows/report-template/build.py"]:::exec
         out_rep["out/{stamp}.pdf (agent-access review)"]:::product
-        run_quad["workflows/impactQuadrants/impact.py"]:::exec
-        out_quad["out/impact-{stamp}.pdf (gap quadrants)"]:::product
+        run_quad["workflows/impactQuadrants/impact.py & gap_detail.py"]:::exec
+        out_quad["out/impact-{stamp}.pdf & {slug}-detail-{stamp}.pdf"]:::product
 
-        in_csv --> run_herd
-        srv_mcp --> run_herd
-        run_herd --> out_run
+        in_csv --> run_herd --> out_run
         out_run --> run_rep --> out_rep
         out_run --> run_quad --> out_quad
     end
@@ -229,7 +228,7 @@ flowchart LR
 | [`extensions/eval_prompt_templates.py`](../extensions/eval_prompt_templates.py) | Runtime infra | `prompts/evals/` | Syncs [`extensions/prompts/`](../extensions/prompts/) Pi slash-command templates |
 | [`bin/pi`](../bin/pi) + [`extensions/prompts/`](../extensions/prompts/) | **Executable** | `prompts/evals/`, `niaid-blueprint/skills/` | Interactive single-check Pi sessions (e.g., `/sitemap <url>`) |
 | [`niaid-blueprint/skills/`](../niaid-blueprint/skills/) (5 check skills) | **Executable** | Target URL / OpenAPI spec / JSON-LD | JSON/report outputs from `check_robots.py`, `check_sitemap.py`, `check_llms.py`, `analyze_api.py`, `validate.py` |
-| [`workflows/repo_herd/run-repo-herd.sh`](../workflows/repo_herd/run-repo-herd.sh) | **Executable** | CSV or `--url`/`--name`/`--hint`, `compQuestions/`, `mcp_bp`, skills | `workflows/repo_herd/runs/<stamp>/` (`manifest.json`, `summary.md`, per-repo `report.md`, `score.md`) |
+| [`workflows/repo_herd/run-repo-herd.sh`](../workflows/repo_herd/run-repo-herd.sh) & [`example_run.sh`](../workflows/repo_herd/example_run.sh) | **Executable** | CSV or `--url`/`--name`/`--hint`, local `prompts/evals/`, `compQuestions/`, local skills | `workflows/repo_herd/runs/<stamp>/` (`manifest.json`, `summary.md`, per-repo `report.md`, `score.md`) |
 | [`workflows/report-template/build.py`](../workflows/report-template/build.py) | **Executable** | `repo_herd` run directory / YAML | Landscape agent-access review PDF (`workflows/report-template/out/*.pdf`) |
 | [`workflows/impactQuadrants/impact.py`](../workflows/impactQuadrants/impact.py) & [`gap_detail.py`](../workflows/impactQuadrants/gap_detail.py) | **Executable** | `repo_herd` run directory (`absent` / `partial` checks) | Effort-vs.-impact quadrant PDF (`impact-*.pdf`) and per-repo detailed gap PDF (`<slug>-detail-<stamp>.pdf`) |
 | [`docs/assessments/`](assessments/) | Product | Checklist or FAIR assessment runs | Saved alignment reports (e.g., [`doos-provisium-checklist-alignment.md`](assessments/doos-provisium-checklist-alignment.md)) |

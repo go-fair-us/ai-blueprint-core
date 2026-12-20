@@ -66,7 +66,7 @@ cd ai-blueprint-core
 ./bin/pi
 ```
 
-The launcher checks that `pi` is on `PATH`, changes to the repository root, and runs `pi --no-skills -e extensions/load-skills.ts`. That extension loads the skills in `niaid-blueprint/skills/` and the 23 evaluation commands in `extensions/prompts/`. A command name is the filename, so `/sitemap https://example.org/` runs the sitemap evaluation. Extra arguments pass through to Pi.
+The launcher checks that `pi` is on `PATH`, changes to the repository root, and runs `pi --no-skills -e extensions/load-skills.ts`. That extension loads the skills in `niaid-blueprint/skills/` and the 24 evaluation commands in `extensions/prompts/`. A command name is the filename, so `/sitemap https://example.org/` runs the sitemap evaluation. Extra arguments pass through to Pi.
 
 The first start asks you to trust this project, because the clone contains `.pi/settings.json` and `.pi/mcp.json`. Skills and prompt commands load either way. Trust the project when you want Pi to read that MCP file.
 

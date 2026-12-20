@@ -21,7 +21,8 @@ The main deliverables are written content: agent skills, prompts, and a knowledg
 | Agent plugin and skills | `niaid-blueprint/` | 12 `niaid-bp-*` Agent Skills (FAIR assessment, dataset metadata intake, metadata extraction, citation, SHACL validation, API and website checks, and others), packaged as an agent plugin. Catalog: [`niaid-blueprint/skills/README.md`](niaid-blueprint/skills/README.md) |
 | MCP knowledge server | `mcp_bp/` | Read-only Model Context Protocol server. Any MCP client can use it to search the Blueprint, OKF concepts, prompts, and skills, and to validate a `Dataset` graph. See [`mcp_bp/README.md`](mcp_bp/README.md) |
 | Prompts | `prompts/` | Standalone prompts you can paste into any LLM chat (see below) |
-| Evaluation procedures | `prompts/evals/` | 23 single-question checks of a repository website, such as sitemap, `robots.txt`, `llms.txt`, Dataset JSON-LD, and OpenAPI discovery |
+| Evaluation procedures | `prompts/evals/` | 24 single-question checks of a repository website, such as sitemap, `robots.txt`, `llms.txt`, FAIR Signposting, Dataset JSON-LD, and OpenAPI discovery |
+| Domain evaluation workflows | `workflows/` | Standalone Pi domain evaluator (`workflows/repo_herd/` — no MCP server or Herdr required), landscape review PDFs (`workflows/report-template/`), and gap quadrants + detailed gap PDFs (`workflows/impactQuadrants/`). Architecture map: [`docs/EVALUATIONS.md`](docs/EVALUATIONS.md) |
 | OKF knowledge bundle | `okf/` | Blueprint requirements as linked [OKF v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) Markdown concepts, with atomic claims that cite source line numbers |
 | Python tooling | `src/` | Metadata extraction and repair pipelines (genMeta, CEDAR), OKF parsing, RDF export and quality checks, and DSPy prompt optimizers |
 | Reference documents | `docs/` | The Blueprint and Work Plans converted to Markdown, plus example assessments |
@@ -34,7 +35,8 @@ Choose the route that fits how you work.
 
 1. **Paste a prompt.** No installation is needed. Copy a file from `prompts/` into a chat with any capable model. The next section explains how.
 2. **Run the skills in Pi.** `./bin/pi` loads the skill bundle into the [Pi](https://pi.dev) agent harness. [`HARNESS_QUICKSTART.md`](HARNESS_QUICKSTART.md) covers installation and model credentials.
-3. **Connect an MCP client.** Start the knowledge server with `uv sync --extra mcp` and then `./bin/run_mcp.sh`. It listens at `http://127.0.0.1:8000/mcp`.
+3. **Evaluate a domain end-to-end.** `cd workflows/repo_herd && ./example_run.sh https://example.org/ "My Repo"` runs all 23 facet checks via local Pi (`--no-mcp`, no background servers required) and builds JSON, YAML, and PDF reports. See [`workflows/repo_herd/README.md`](workflows/repo_herd/README.md).
+4. **Connect an MCP client.** Start the knowledge server with `uv sync --extra mcp` and then `./bin/run_mcp.sh`. It listens at `http://127.0.0.1:8000/mcp`.
 
 ## Flipped Interaction Pattern
 
